@@ -37,6 +37,7 @@ def test_sampling_is_reproducible_weighted_and_uses_development_seeds(tmp_path):
 def test_checkpoint_paths_resolve_and_metadata_records_hash(tmp_path):
     checkpoint = tmp_path / "policy.zip"
     checkpoint.write_bytes(b"checkpoint bytes")
+    checkpoint.with_name("config.json").write_bytes(b"{}")
     path = _write_distribution(tmp_path, {
         "opponents": [{"id": "learned", "checkpoint": "policy.zip", "weight": 2}],
         "start_modes": {"standard": 1},
@@ -52,6 +53,7 @@ def test_checkpoint_paths_resolve_and_metadata_records_hash(tmp_path):
         "weight": 2.0,
         "checkpoint": str(checkpoint.resolve()),
         "sha256": hashlib.sha256(b"checkpoint bytes").hexdigest(),
+        "sidecar_hashes": {"config.json": hashlib.sha256(b"{}").hexdigest()},
     }]
     json.dumps(metadata, allow_nan=False)
 

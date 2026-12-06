@@ -27,6 +27,7 @@ class TrainingOpponent:
     checkpoint: Path | None
     weight: float
     checkpoint_sha256: str | None = None
+    sidecar_hashes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -68,6 +69,7 @@ class TrainingDistribution:
             else:
                 item["checkpoint"] = str(entry.checkpoint)
                 item["sha256"] = entry.checkpoint_sha256
+                item["sidecar_hashes"] = dict(entry.sidecar_hashes)
             opponents.append(item)
         return {
             "opponents": opponents,
@@ -98,6 +100,7 @@ def load_training_distribution(path: Path) -> TrainingDistribution:
         if ("scripted" in value) == ("checkpoint" in value):
             raise ValueError(f"{label} must have exactly one of scripted or checkpoint")
         digest = None
+        sidecar_hashes = ()
         if "scripted" in value:
             _keys(value, {"id", "scripted", "weight"}, label)
             scripted = _nonempty_string(value.get("scripted"), f"{label}.scripted")
@@ -111,13 +114,17 @@ def load_training_distribution(path: Path) -> TrainingDistribution:
             if not checkpoint.is_file():
                 raise ValueError(f"{label}.checkpoint must resolve to a local regular file: {checkpoint}")
             digest = checkpoint_sha256(checkpoint)
+            sidecars = (checkpoint.with_name(name) for name in ("config.json", "arena_config.json"))
+            sidecar_hashes = tuple(
+                (sidecar.name, checkpoint_sha256(sidecar)) for sidecar in sidecars if sidecar.is_file()
+            )
             scripted = None
         identifier = _nonempty_string(value.get("id"), f"{label}.id")
         if identifier in seen_ids:
             raise ValueError(f"Duplicate opponent id: {identifier}")
         seen_ids.add(identifier)
         weight = _weight(value.get("weight"), f"{label}.weight")
-        opponents.append(TrainingOpponent(identifier, scripted, checkpoint, weight, digest))
+        opponents.append(TrainingOpponent(identifier, scripted, checkpoint, weight, digest, sidecar_hashes))
     _validate_weight_total([entry.weight for entry in opponents], "opponent weights")
 
     starts = raw["start_modes"]
