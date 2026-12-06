@@ -6,8 +6,32 @@ import gymnasium as gym
 import numpy as np
 from pyquaticus import pyquaticus_v0
 from .guidance import Guidance, labels_from_state
-from .opponents import Opponent, steer
+from .opponents import Opponent, SINGLE_AGENT_WAYPOINTS, steer
 from .logic import atoms
+from .safety_reward import SafetyRewardConfig
+
+
+def single_agent_observation(game, horizon, stage=0.0, violated=False, *, team=0):
+    """Build the original 19-value 1v1 policy input for either side."""
+    state = game.state
+    order = [team, 1 - team]
+    positions = state["agent_position"][order] / game.env_size
+    headings = state["agent_heading"][order]
+    if team == 1:
+        positions[:, 0] = 1.0 - positions[:, 0]
+        headings = -headings
+    radians = np.radians(headings)
+    values = np.concatenate([
+        positions.reshape(-1),
+        np.sin(radians),
+        np.cos(radians),
+        state["agent_speed"][order] / np.asarray(game.max_speeds)[order],
+        state["agent_has_flag"][order],
+        state["agent_is_tagged"][order],
+        state["agent_tagging_cooldown"][order] / game.tagging_cooldown,
+        [game.current_time / horizon, stage, float(violated)],
+    ])
+    return np.clip(values, -2, 2).astype(np.float32)
 
 
 class MaritimeEnv(gym.Env):
@@ -23,9 +47,14 @@ class MaritimeEnv(gym.Env):
         repeat=5,
         dynamics="heron",
         return_start_probability=0.0,
+        collision_penalty=0.0,
+        boundary_penalty=0.0,
     ):
         super().__init__()
         self.spec, self.guided, self.opponent_kind = spec, guided, opponent
+        self.safety_reward_config = SafetyRewardConfig(
+            collision_penalty=collision_penalty, boundary_penalty=boundary_penalty
+        )
         self.horizon, self.gamma, self.repeat = horizon, gamma, repeat
         if not 0 <= return_start_probability <= 1:
             raise ValueError("Curriculum probability must be in [0,1]")
@@ -38,19 +67,26 @@ class MaritimeEnv(gym.Env):
             raise ValueError(
                 f"1v1 cannot ground these propositions: {sorted(requested - grounded)}"
             )
-        self.game = pyquaticus_v0.PyQuaticusEnv(
-            team_size=1,
-            action_space="continuous",
-            config_dict={
-                "max_time": horizon,
-                "max_score": 1,
-                "tau": 0.1,
-                "sim_speedup_factor": 10,
-                "dynamics": dynamics,
-                "tagging_cooldown": 30.0,
-                "suppress_numpy_warnings": False,
-            },
-        )
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore",
+                message="divide by zero encountered in divide",
+                category=RuntimeWarning,
+                module=r"pyquaticus\.utils\.utils",
+            )
+            self.game = pyquaticus_v0.PyQuaticusEnv(
+                team_size=1,
+                action_space="continuous",
+                config_dict={
+                    "max_time": horizon,
+                    "max_score": 1,
+                    "tau": 0.1,
+                    "sim_speedup_factor": 10,
+                    "dynamics": dynamics,
+                    "tagging_cooldown": 30.0,
+                    "suppress_numpy_warnings": False,
+                },
+            )
         # Upstream BaseUSV.reset() resets thrust/rudder but retains PID history.
         # Restore pristine controllers so evaluation does not depend on prior episodes.
         self.initial_controllers = {
@@ -59,45 +95,31 @@ class MaritimeEnv(gym.Env):
             if hasattr(v, "_pid_controllers")
         }
         # Identical motor primitives for baseline and guided PPO; no goal-based selection.
-        self.waypoints = [
-            np.array(p) for p in [(140, 40), (20, 40), (85, 18), (85, 62), (120, 18), (120, 62)]
-        ] + [None]
+        self.waypoints = [None if point is None else np.array(point) for point in SINGLE_AGENT_WAYPOINTS]
         self.action_space = gym.spaces.Discrete(len(self.waypoints))
         self.observation_space = gym.spaces.Box(-2.0, 2.0, shape=(19,), dtype=np.float32)
         self.finished = True
 
     def observation(self):
-        state = self.game.state
-        positions = (state["agent_position"] / self.game.env_size).reshape(-1)
-        headings = np.radians(state["agent_heading"])
         monitor = self.guidance.monitor
-        values = np.concatenate(
-            [
-                positions,
-                np.sin(headings),
-                np.cos(headings),
-                state["agent_speed"] / np.asarray(self.game.max_speeds),
-                state["agent_has_flag"],
-                state["agent_is_tagged"],
-                state["agent_tagging_cooldown"] / self.game.tagging_cooldown,
-                [
-                    self.game.current_time / self.horizon,
-                    monitor.stage / max(len(self.spec.goals), 1) if self.guided else 0.0,
-                    float(monitor.violated) if self.guided else 0.0,
-                ],
-            ]
+        return single_agent_observation(
+            self.game,
+            self.horizon,
+            stage=monitor.stage / max(len(self.spec.goals), 1) if self.guided else 0.0,
+            violated=self.guided and monitor.violated,
         )
-        return np.clip(values, -2, 2).astype(np.float32)
 
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
+        options = options or {}
         game_seed = int(self.np_random.integers(0, 2**31 - 1))
         jitter = self.np_random.uniform(-6, 6)
         return_start = (
             self.return_start_probability > 0
             and self.np_random.random() < self.return_start_probability
         )
-        init = {
+        scenario = options.get("scenario")
+        init = scenario.get("init_dict") if scenario else {
             "agent_position": [[110.0 if return_start else 35.0, 40.0 + jitter], [120.0, 67.0]],
             "agent_heading": [-90.0 if return_start else 90.0, 180.0],
             "agent_speed": [0.0, 0.0],
@@ -116,14 +138,21 @@ class MaritimeEnv(gym.Env):
                 module=r"pyquaticus\.utils\.utils",
             )
             self.game.reset(seed=game_seed, options={"init_dict": init})
-        self.opponent = Opponent(self.opponent_kind)
+        self.opponent = scenario.get("opponent_controller") if scenario else None
+        if self.opponent is None:
+            self.opponent = Opponent(self.opponent_kind)
+        self.step_observer = scenario.get("step_observer") if scenario else None
         self.guidance = Guidance(self.spec, gamma=self.gamma)
         self.guidance.monitor.update(labels_from_state(self.game))
         self.metrics = dict(
             episode_reward=0.0,
             base_reward=0.0,
+            safety_reward=0.0,
+            safety_collision_involvements=0,
+            safety_boundary_observations=0,
             guidance_reward=0.0,
             flag_captures=0,
+            opponent_captures=0,
             flag_pickups=0,
             capture_time=None,
             tags_made=0,
@@ -143,7 +172,7 @@ class MaritimeEnv(gym.Env):
         if not self.action_space.contains(action):
             raise ValueError(f"Invalid action: {action}")
         phi_before = self.guidance.potential(self.game)
-        base, milestones, violations = 0.0, 0, 0
+        base, safety, milestones, violations = 0.0, 0.0, 0, 0
         terminated = truncated = False
         for _ in range(self.repeat):
             state = self.game.state
@@ -153,6 +182,7 @@ class MaritimeEnv(gym.Env):
                 state["tags"].copy(),
             )
             was_tagged = bool(state["agent_is_tagged"][0])
+            collision_count = int(state["agent_collisions"][0])
             _, _, terms, truncs, _ = self.game.step(
                 {
                     "agent_0": steer(self.game, 0, self.waypoints[int(action)]),
@@ -160,9 +190,19 @@ class MaritimeEnv(gym.Env):
                 }
             )
             state = self.game.state
+            if self.step_observer is not None:
+                self.step_observer(self.game)
             scored = int(state["captures"][0] - captures[0])
             grabbed = int(state["grabs"][0] - grabs[0])
             tagged_event = int(bool(state["agent_is_tagged"][0]) and not was_tagged)
+            collision_involvements = max(0, int(state["agent_collisions"][0]) - collision_count)
+            outside = int(bool(state["agent_oob"][0]))
+            safety += self.safety_reward_config.penalty(
+                collision_involvements=collision_involvements,
+                out_of_bounds_observations=outside,
+            )
+            self.metrics["safety_collision_involvements"] += collision_involvements
+            self.metrics["safety_boundary_observations"] += outside
             # Common task reward: captures, pickups, time cost, and entering tagged state.
             base += 20.0 * scored + 2.0 * grabbed - 2.0 * tagged_event - 0.01
             new_goals, violated = self.guidance.monitor.update(
@@ -172,6 +212,7 @@ class MaritimeEnv(gym.Env):
             violations += int(violated)
             metrics = self.metrics
             metrics["flag_captures"] += scored
+            metrics["opponent_captures"] += int(state["captures"][1] - captures[1])
             metrics["flag_pickups"] += grabbed
             metrics["tags_made"] += int(state["tags"][0] - tags[0])
             metrics["tags_received"] += int(state["tags"][1] - tags[1])
@@ -191,16 +232,19 @@ class MaritimeEnv(gym.Env):
             - self.guidance.violation_penalty * violations
         )
         extra = shaped if self.guided else 0.0
-        total = base + extra
+        total = base + safety + extra
         self.metrics["steps"] += 1
         self.metrics["episode_reward"] += total
         self.metrics["base_reward"] += base
+        self.metrics["safety_reward"] += safety
         self.metrics["guidance_reward"] += extra
         self.metrics["rule_violation_steps"] = self.guidance.monitor.violation_steps
-        info = {"base_reward": base, "guidance_reward": extra}
+        info = {"base_reward": base, "safety_reward": safety, "guidance_reward": extra}
         if self.finished:
             info["metrics"] = {
                 **self.metrics,
+                "common_task_reward": self.metrics["base_reward"],
+                "score_difference": self.metrics["flag_captures"] - self.metrics["opponent_captures"],
                 "ltlf_satisfied": self.guidance.monitor.satisfied,
                 "mission_completed": self.guidance.monitor.stage == len(self.spec.goals),
                 "duration_seconds": float(self.game.current_time),

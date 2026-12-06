@@ -8,14 +8,16 @@ not a robust real-world invariant or an adversarial winning-region shield.
 import copy
 import random
 import numpy as np
-from .temporal import compile_ltlf
+from .temporal import compile_safety_ltlf
 
 
 class PredictiveShield:
-    def __init__(self, formula="G(in_bounds)"):
-        self.automaton = compile_ltlf(formula)
-        # A temporal gate can reject prefixes with no accepting continuation;
-        # it cannot enforce eventuality by a deadline without a horizon model.
+    def __init__(self, formula="G(in_bounds)", allowed_propositions=None):
+        self.automaton = compile_safety_ltlf(
+            formula, allowed_propositions=allowed_propositions
+        )
+        # The shield checks only prefix safety invariants. Mission eventualities
+        # are monitored separately and never drive one-step action substitution.
         self.state = 0
         self.interventions = self.deadlocks = self.predictions = 0
 

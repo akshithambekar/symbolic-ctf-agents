@@ -60,9 +60,12 @@ The mission values are zero when temporal guidance is disabled.
 
 The team wrapper provides eight values per boat, followed by elapsed time, the
 identity of the controlled boat taking this turn, whether the team has ever
-carried the flag, and a one-hot encoding of the mission automaton state. For a
-team of size `N` and an automaton with `S` states, the observation has
-`16N + 3 + S` values. The optional defender-distance feature adds one value.
+carried the flag, and (when enabled) a one-hot encoding of the mission automaton
+state. For a team of size `N` and an observation automaton width of `S`, the
+observation has `16N + 3 + S` values. The optional defender-distance feature
+adds one value. Runtime evaluation can pin `S` to a frozen checkpoint's original
+width while monitoring a different formula; runtime formula changes do not
+update policy weights.
 
 Positions, speed, cooldown, and time are scaled before use. Values are stored as
 `float32` and clipped to `[-2, 2]`. Team observations put the acting boat first,
@@ -105,9 +108,26 @@ enters the tagged state.
 
 This reward is a training signal, not the game's official scoring system. The
 team wrapper can vary its reward coefficients and logs a fixed common reward for
-comparing outcomes. Neither default reward includes a penalty for an opponent
-capture or a collision. A study that needs balanced offense and defense must
-choose and document those incentives.
+comparing outcomes. The base task reward does not include penalties for opponent
+captures or physical collisions. Both wrappers separately account for optional
+intrinsic safety penalties per committed simulator observation:
+
+```text
+R_safety = -collision_penalty × controlled-unit collision involvements
+           -boundary_penalty × controlled-unit out-of-bounds observations
+R_total  = R_base + R_safety + R_guidance
+```
+
+A collision involving two controlled units contributes two involvements; a
+boundary observation counts once per out-of-bounds controlled unit per native
+step. These are simulator counters, not verified physical collision judgments.
+The coefficients are finite, nonnegative, and independent of the LTL formula;
+defaults of zero preserve prior experiments and frozen checkpoint metadata.
+The existing CLI accepts `--collision-penalty` and `--boundary-penalty` for
+these physical safety terms. Existing resume configurations retain their stated
+coefficients. The new terms are reported separately from the common task and
+guidance rewards in episode records and summary diagnostics, and from the
+descriptive game score. They do not introduce a new learned gameplay capability.
 
 ## LTL adds a description of desired behavior
 
@@ -128,8 +148,9 @@ The formula does not make a movement decision. A monitor checks which
 propositions hold after each simulator step and tracks mission progress. The
 environment can use that progress in two ways:
 
-- **Reward guidance** adds progress rewards, milestone bonuses, or safety
-  penalties to PPO's task reward.
+- **Reward guidance** adds temporal progress rewards, milestone bonuses, or
+  specification-violation penalties to PPO's task reward. These are distinct
+  from the strategy-independent physical safety term.
 - **Temporal state** adds the current monitor state to the policy observation,
   so the policy can condition its action on mission progress.
 
@@ -148,11 +169,14 @@ The validator checks syntax, proposition names, and satisfiability over possible
 Boolean labels. It does not prove that a translation preserves the English intent
 or that the game can physically satisfy the formula.
 
-The optional predictive shield is separate from reward guidance. It checks
-candidate next states using simulator copies and commits a candidate that meets
-its configured safety formula. Its default formula is `G(in_bounds)`. If no safe
-candidate exists, the episode ends as a shield deadlock. This one-step check does
-not provide a real-world safety guarantee.
+The optional predictive shield is separate from reward guidance and eventual
+mission goals. It checks candidate next states using simulator copies and
+commits a candidate that meets its configured safety formula. The arena gate
+supports the grounded boundary-safety proposition `in_bounds`. Safety formulas
+must be conjunctions of `G` Boolean invariants; eventual objectives remain
+monitor-only. If no safe candidate exists, the episode ends as a shield
+deadlock. Runtime mission formulas can be monitored without shaping or optimizer
+updates. This one-step check does not provide a real-world safety guarantee.
 
 ## PPO learns a policy through repeated episodes
 
@@ -200,6 +224,32 @@ Training and evaluation refuse to overwrite existing output paths. Resume loads
 policy weights and optimizer state where supported, then starts fresh environments
 and logs. It continues learning from a checkpoint; it does not recreate an
 interrupted run exactly. See the [README](../README.md) for complete commands.
+
+New team benchmarks use the standard 160 × 80 m arena exclusively. The old
+wide/narrow research configurations remain available only when explicitly
+requested (CLI: `--legacy-geometries`). A scenario manifest records ordered
+episodes including the fixed geometry, base arena configuration, scripted
+fixture identity, start mode, and reset seed. Development and held-out manifests
+use disjoint seed namespaces and their content digests are validated before replay.
+
+For a saved, trusted local team checkpoint, create and replay a manifest:
+
+```bash
+uv run --locked mctf scenario-manifest --arena-config runs/team/arena_config.json \
+  --count 12 --seed 10000 --output runs/team/held-out.json
+uv run --locked mctf evaluate-team runs/team/policy.zip \
+  --scenario-manifest runs/team/held-out.json \
+  --runtime-formula 'G(in_bounds)' --output runs/team/held-out.csv
+```
+
+The evaluation records case identities and seeds in the CSV and the manifest
+digest in the summary. Outcomes, reward diagnostics, and constraint/shield
+metrics are reported separately by scenario, opponent, and start mode. The
+optional `--checkpoint-manifest` verifies an artifact's hash and interface;
+it does not make a model file trustworthy. Only load trusted checkpoints.
+Compatible observation dimensions do not demonstrate that an older policy
+can execute an unfamiliar strategy. The existing training objective remains
+unchanged.
 
 ## Where the research setup differs from competition play
 

@@ -151,3 +151,15 @@ def test_chase_feature_and_distance_metrics_are_available():
         assert metrics["enemy_territory_time"] >= 0
     finally:
         arena.close()
+
+
+def test_runtime_formula_can_use_checkpoint_pinned_observation_width():
+    a = TeamArena(ArenaConfig(team_size=1, formula="F(captured)", observation_state_count=3))
+    b = TeamArena(ArenaConfig(team_size=1, formula="G(in_bounds)", observation_state_count=3))
+    try:
+        assert a.observation_space.shape == b.observation_space.shape == (22,)
+        obs = b.reset(seed=19)
+        assert obs.shape == (1, 22)
+    finally:
+        a.close()
+        b.close()

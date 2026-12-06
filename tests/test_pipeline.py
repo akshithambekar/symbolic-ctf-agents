@@ -40,7 +40,8 @@ def test_team_train_save_reload_evaluate(tmp_path):
     )
     output = tmp_path / "team-evaluation.csv"
     result = evaluate_team(policy, output, episodes=1)
-    assert len(result) == 9
+    assert len(result) == 3
+    assert all(row["scenario"] == "standard" for row in result)
     assert all(row["episodes"] == 1 for row in result)
     assert all(row["capture_rate"] == 0 for row in result)
     assert output.is_file()

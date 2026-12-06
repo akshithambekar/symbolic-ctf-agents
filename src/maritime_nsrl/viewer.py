@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 import random
 import time
+import warnings
 import numpy as np
 
 ACTION_NAMES = [
@@ -103,6 +104,8 @@ def load_policy_environment(
             horizon=config["horizon"],
             dynamics=config.get("dynamics", "heron"),
             return_start_probability=config.get("return_start_probability", 0.0),
+            collision_penalty=config.get("collision_penalty", 0.0),
+            boundary_penalty=config.get("boundary_penalty", 0.0),
         )
         is_team = False
     model = PPO.load(policy, device="cpu")
@@ -186,19 +189,26 @@ class Display:
         self.record = record
         np_state, py_state = np.random.get_state(), random.getstate()
         try:
-            self.game = pyquaticus_v0.PyQuaticusEnv(
-                team_size=first["team_size"],
-                action_space="continuous",
-                render_mode="rgb_array",
-                config_dict={
-                    "env_bounds": first["arena_size"],
-                    "screen_frac": 0.65,
-                    "render_agent_ids": True,
-                    "render_saving": False,
-                    "render_traj_mode": None,
-                },
-            )
-            self.game.reset(seed=0)
+            with warnings.catch_warnings():
+                warnings.filterwarnings(
+                    "ignore",
+                    message="divide by zero encountered in divide",
+                    category=RuntimeWarning,
+                    module=r"pyquaticus\.utils\.utils",
+                )
+                self.game = pyquaticus_v0.PyQuaticusEnv(
+                    team_size=first["team_size"],
+                    action_space="continuous",
+                    render_mode="rgb_array",
+                    config_dict={
+                        "env_bounds": first["arena_size"],
+                        "screen_frac": 0.65,
+                        "render_agent_ids": True,
+                        "render_saving": False,
+                        "render_traj_mode": None,
+                    },
+                )
+                self.game.reset(seed=0)
         finally:
             np.random.set_state(np_state)
             random.setstate(py_state)
