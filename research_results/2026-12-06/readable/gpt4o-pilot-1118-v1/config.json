@@ -1,0 +1,23 @@
+{
+  "model": "openai/gpt-4o-2024-11-20",
+  "provider": "OpenAI",
+  "temperature": 0,
+  "max_tokens": 4000,
+  "max_repairs": 3,
+  "methods": [
+    "custom",
+    "paper_direct"
+  ],
+  "budget_usd": 5.0,
+  "design": "exploratory pilot; domain-adapted custom and reconstructed paper direct baseline",
+  "exact_paper_replication": false,
+  "generated_python_execution": false,
+  "frozen_sha256": "ad958ce929708e7b30a70447dc567f3a8a48ce493cec1fadbf670e58ec1dfd63",
+  "source_commit": "69f91cce9c0058083ab11f539725fcc1a66b6aaf",
+  "source_dirty": "",
+  "pricing": {
+    "prompt": "0.0000025",
+    "completion": "0.00001",
+    "input_cache_read": "0.00000125"
+  }
+}

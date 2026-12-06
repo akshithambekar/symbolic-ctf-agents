@@ -1,0 +1,15 @@
+{
+  "snapshot_date": "2026-11-22",
+  "sources": {
+    "paper_benchmark/reference_run/summary.json": "a64f50f509d5fb982b94680f6672cb12a0fbc8f1fa8d14a089f9b242985087c1",
+    "paper_benchmark/runs/w-1106-085330/summary.json": "66318d79f542cdfa34a7138c5f4822e9d1dbd25739faad16ec0473bf895c1065",
+    "paper_benchmark/extension/evidence/20261117/REPORT.md": "6c0b41a3acd5613be8d85a8c858a96b07b7af020eea289c215292c5496a742d6",
+    "paper_benchmark/extension/evidence/20261117/usage_summary.csv": "cae045b6aecbb9707bbbf19f9414ac08b2605d0c5a5ad3e8ed2932baec9dbaea",
+    "paper_benchmark/study/candidate_v1/dataset.json": "4a3ea4961c8a24a1e864df85803fea7ab3b41fb74031d5fb01d92b146e5bd83b",
+    "paper_benchmark/runs/gpt4o-pilot-1118-v1/config.json": "51629d62bd94048ae20f5bd703adfbe7fd25f8f5c1f024f679ea185ce7affafa",
+    "paper_benchmark/runs/gpt4o-pilot-1118-v1/summary.json": "836cb5cb997e75983346e14dc522ace4a626766cecd89203820eb57f2071df28",
+    "paper_benchmark/runs/gpt4o-pilot-1118-v1/budget.json": "40734b76f9d287eba2a50c3cd4cf328e2174192f7d0370aa359867a42005be0c",
+    "paper_benchmark/runs/cds-1120-v1/status.json": "4ad8d55e17a08c951ab8a7fc7bb80d80d143c4b77c80a131bbf1c6332315bd1c"
+  },
+  "note": "Historical study files unchanged. Manuscript is a draft, not a final submission. Full NVIDIA counts verified from first measured outcomes across the roots recorded by w-1106-085330/status.json."
+}

@@ -24,6 +24,23 @@ improves performance. In particular, reliable captures against a full-speed
 reactive opponent remain an open problem. See [research progress](docs/PROGRESS.md)
 and the [RL pipeline guide](docs/RL_PIPELINE.md) for scope and known limits.
 
+## Translator benchmarks and research evidence
+
+The [paper benchmark](paper_benchmark/README.md) preserves the original CTF
+translation workflow and its expanded model studies. It is separate from the
+active `benchmarks/` and `translators/` implementations and uses its own Python
+environment and dependency pins; do not install its requirements into the RL environment.
+
+- [Results, raw outputs, prompts, costs, and provenance](research_results/2026-12-06/README.md)
+- [GPT-4o pilot prompts and frozen examples](research_results/2026-12-06/readable/gpt4o-frozen-1118-v1/frozen.json)
+- [Draft LTL manuscript](paper_benchmark/manuscript_draft_20261122/main.tex)
+- [Original Maritime source archive](project_archive/README.md)
+
+The CTF code-generation adapter and the GPT-4o direct-LTL baseline are different
+methods. Completed, incomplete, and exploratory studies retain their original
+labels; archived results are evidence, not live benchmark status. Source archives
+are historical snapshots, not replacements for the active package.
+
 ## Setup
 
 Install Git and [uv](https://docs.astral.sh/uv/), then run from this repository:
@@ -37,6 +54,13 @@ uv run --locked mctf --help
 Python 3.10.20 and the simulator revision are pinned. `uv.lock` records resolved
 dependencies. The simulation install excludes the unused native MOOS bridge and
 retains the Apple Silicon SciPy constraint from our existing demo setup.
+
+The full root test suite also exercises the separate translator implementations.
+Those tests require the dependencies in `benchmarks/requirements.txt` and
+`translators/ltl_codegen/requirements.txt`, plus Spot on a POSIX platform (see
+[semantic-checker setup](benchmarks/SEMANTICS.md)). On Windows, run the
+Spot-dependent tests in WSL. Docker integration tests remain opt-in. The paper
+benchmark has its own test environment and must not be installed into the RL lock.
 
 ## Run a 1v1 experiment
 
@@ -206,8 +230,8 @@ headless recording writes frames and replay data into a fresh directory.
 | `benchmarks/` | Translation smoke test and Spot semantic checker |
 | [RL contract](docs/RL_PIPELINE.md) | Observations, actions, rewards, semantics, rule differences |
 | [Progress](docs/PROGRESS.md) | Imported scope, recorded outcomes, remaining work |
-| [Game rules](GAME_RULES.md) | Official competition gameplay summary |
-| [References](DOCUMENTS.md) | External resources |
+| [Game rules](docs/GAME_RULES.md) | Official competition gameplay summary |
+| [References](docs/DOCUMENTS.md) | External resources |
 
 The English-to-LTL translator benchmark is a separate workflow with its own
 dependencies and evaluation setup. Follow the [benchmark README](benchmarks/README.md)

@@ -1,0 +1,237 @@
+% Self-contained draft: paste this entire file into Overleaf as main.tex.
+% No external figures, bibliography database, or custom style files required.
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\ap}[1]{\mathsf{#1}}
+\newcommand{\pct}[1]{#1\%}
+\title{Evaluating Natural-Language-to-Temporal-Logic Translation\protect\\for Maritime Capture-the-Flag\protect\\\large Draft Manuscript --- November 22, 2026}
+\author{\IEEEauthorblockN{Yahya Masri, Akshith Ambekar, Armin Khazai, Tuga Wangjie, and Zawadul Haque}
+\IEEEauthorblockA{Department of Computer Science, George Mason University, Fairfax, VA, USA}
+\\[1em]
+\IEEEauthorblockN{Prithviraj Dasgupta}
+\IEEEauthorblockA{Distributed Intelligent Systems Section, Information Technology Division\\
+U.S. Naval Research Laboratory, Washington, DC, USA}}
+\begin{document}
+\maketitle
+\begin{abstract}
+Natural-language mission descriptions provide an accessible interface for specifying autonomous behavior, but a syntactically valid temporal-logic formula can still misrepresent the requested mission. We study this distinction through a Capture-the-Flag translation benchmark and a separate robotics-domain pilot. Our implementation combines a custom translator, an explicit predicate vocabulary, validation feedback, and reference-based semantic evaluation. A 120-instruction benchmark compares this workflow with a translation-only LTLCodeGen adapter and IBM NL2LTL using three trials per instruction. With NVIDIA Nemotron Ultra, formula-reference agreement was 88.89\%, 71.53\%, and 16.67\%, respectively; the corresponding Super VL results were 83.33\%, 65.97\%, and 15.97\%. A separate 90-instruction GPT-4o pilot on Drone, Cleanup, and Pick data produced 68 reference-equivalent outputs for our domain-adapted translator and 67 for a reconstructed direct-LTL baseline. The baseline had higher final validity and fewer repairs. Failure and usage audits distinguish semantic errors, capability restrictions, output limits, and infrastructure failures. The results support reporting meaning preservation separately from validity and do not establish general translator superiority.
+\end{abstract}
+\begin{IEEEkeywords}
+natural-language specifications, temporal logic, semantic evaluation, Capture-the-Flag
+\end{IEEEkeywords}
+
+\section{A Simple Rule Can Hide a Different Mission}
+Consider the instruction ``Pick up the enemy flag and then capture it.'' We want a translator to preserve two things: possession must actually occur, and capture must follow it in the temporal objective. A formula can look reasonable, parse successfully, and still lose one of these requirements. Our starting question was therefore simple: when a translator produces valid logic, has it also preserved the mission?
+
+We investigated this question in two settings. First, we built a Capture-the-Flag (CTF) benchmark around predicates that our PyQuaticus project can observe. We compared our custom translator, an adapted LTLCodeGen code-generation workflow, and IBM NL2LTL. We then asked a different question: how does our approach behave on the Drone, Cleanup, and Pick robotics data used by the LTLCodeGen paper? That experiment uses GPT-4o and a reconstructed \emph{direct-LTL baseline}, not the code-generation adapter.
+
+This distinction matters throughout the draft. LTLCodeGen generates code that constructs logic within a broader robot-planning system~\cite{rabiei}. We evaluate selected translation components, not its perception, mapping, or motion planner. IBM NL2LTL is a separate template-based library~\cite{ibm}. The robotics data come from Pan, Chou, and Berenson~\cite{pan}, and Spot is an independent logic/automata library~\cite{spot}. No reinforcement-learning performance is evaluated here: the language model produces specifications rather than gameplay actions.
+
+\begin{figure}[t]
+\centering\small
+\fbox{\parbox{0.94\columnwidth}{
+\textbf{Shared starting point:} English instruction + predicate glossary.\smallskip\\
+\textbf{Custom:} model $\rightarrow$ JSON containing logic.\\
+\textbf{CTF codegen:} model $\rightarrow$ restricted code $\rightarrow$ logic.\\
+\textbf{IBM:} model $\rightarrow$ template and symbols $\rightarrow$ logic.\smallskip\\
+\textbf{Shared evaluation:} parse $\rightarrow$ check vocabulary $\rightarrow$ compile $\rightarrow$ compare with reference.\smallskip\\
+\textbf{Separate GPT-4o pilot:} custom JSON versus direct prefix-LTL. Neither arm generates Python.
+}}
+\caption{Following an instruction through the evaluated workflows. Validation errors can trigger permitted repairs; reference answers are never supplied as repair feedback.}
+\label{fig:paths}
+\end{figure}
+
+\section{Following an Instruction Through the System}
+\subsection{First, Decide What the Words Can Refer To}
+The custom workflow receives an English instruction together with a glossary and the supported logic. Free-form English is accepted through the model-backed interface; a separate offline controlled-English path supports a small set of known clauses. Controlled-English lookup is not the model-backed method evaluated in the benchmark.
+
+The glossary supplies eight propositions: \texttt{in\_bounds}, \texttt{tagged}, \texttt{has\_flag}, \texttt{captured}, \texttt{home}, \texttt{defender\_behind\_center}, \texttt{attacker\_forward}, and \texttt{teammate\_safe}. Team possession/tagging refer to any controlled teammate; agent 0 is the designated defender. Crucially, \texttt{home} means proximity to the home flag, not occupancy of the friendly half. An undefined ``support'' action or an unspecified defender must not silently acquire a meaning. Simulator geometry, physics, duration, and scoring remain separate configuration inputs.
+
+For example, ``Pick up the enemy flag and then capture it'' is represented by
+\begin{equation}
+F(\ap{has\_flag}\land F(\ap{captured})).
+\end{equation}
+Inclusive $F$ permits both witnesses at the same state; a requirement that capture occur \emph{strictly later} needs $X$. Likewise, $G(d\rightarrow s)$ means that $s$ holds whenever $d$ holds; it does not require $d$ to hold globally. Such distinctions motivate explicit semantic checks.
+
+\subsection{Three Ways to Produce the Formula}
+\textbf{Custom direct JSON.} The model returns a formula in JSON, or an error for unsupported intent. Parsing, predicate checks, and finite-trace validation can trigger feedback, with three total attempts. The evaluated path uses a model, not the separate offline controlled-English lookup.
+
+\textbf{LTLCodeGen CTF adapter.} The model writes a restricted Python-style function using upstream logical constructors. A bounded abstract-syntax-tree interpreter converts supported expressions to logic; it never executes arbitrary Python. Construction/interpretation failures permit up to three repairs after the initial call. The normalized result enters the shared scorer.
+
+\textbf{IBM NL2LTL adapter.} Version 0.0.6 retains its official template parser and constructors in a separate interpreter. The model selects one of eight supported templates and supplies grounded symbols. Requests use temperature 0.5, native stop settings, a 4,096-token cap, and no repair loop. Some multi-rule requests cannot fit one template.
+
+These are comparisons of adapted workflows, not isolated output formats at equal call budgets. In particular, IBM's zero repairs follow from its single-call design.
+
+\subsection{A Formula Can Pass One Check and Fail Another}
+We distinguish output parsing, formula syntax, allowed predicates, compilation, and reference agreement. In CTF, the common finite-trace compiler/scorer compares the languages accepted by generated and reference formulas. Counterexamples distinguish strengthening, weakening, and other disagreement; formulas are not judged by exact strings. Successful parsing or compilation alone does not certify the English meaning or guarantee physical realizability in PyQuaticus.
+
+Saved artifacts preserve instructions, provenance, attempts, formulas, and validation evidence. Human-added clauses remain distinct from translated intent; the exact combined formula is revalidated on loading. Reference comparison is evaluation, never repair feedback.
+
+\section{What We Asked the Translators to Do}
+\subsection{CTF Dataset}
+The expanded benchmark has 120 instructions in 60 semantic families: 96 expect formulas and 24 expect clarification or rejection. Its nine categories cover safety, eventual goals, ordering, conditions, roles, combinations, difficult cases, unsupported requests, and ambiguity. Each item stores the reference/expectation, rationale, family, and ordering sensitivity. Forty inherited development instructions and 80 test candidates support future prompt-development separation; references still need independent approval, and we do not claim a permanently blind test set.
+
+Every completed model study evaluates 120 instructions through three workflows with three trials: 1,080 measured outputs per model. Formula agreement therefore has denominator $96\times3=288$ per workflow; rejection has denominator $24\times3=72$. Repeated trials are not additional unique instructions, and paraphrases are not independent semantic families. The earlier 40-instruction study generated 120 outputs per workflow and remains a separate historical experiment.
+
+\subsection{Models and Reproducibility}
+Completed expanded studies use OpenRouter identifiers \path|nvidia/nemotron-3-ultra-550b-a55b:free| and \path|nvidia/nemotron-3.5-super-vl:free|. Ultra has 550B total/55B active parameters; Super VL has 120B/12B. Within a model, all workflows receive the same CTF instructions and vocabulary and use the frozen scorer. Provider resolution and request payloads are preserved; a free-route alias is not equivalent to a pinned weight revision.
+
+Fresh directories retain dataset hashes, source commits and snapshots, prompts, configurations, raw responses, repair histories, counterexamples, and review sheets. Infrastructure failures are marked unmeasured and recovered separately. Recovery retains the first measured output, including incorrect or unusable answers, and retries only missing/infrastructure-failed cells. Smoke tests are excluded from main quality totals.
+
+\subsection{Shared-Example GPT-4o Pilot}
+We freeze 20 Drone, 12 Cleanup, and 5 Pick examples from Pan's training-seed data. Both arms receive the same instruction/reference pairs in their respective notations. These match the paper's example counts, but the authors' exact random selection was unavailable.
+
+With sampling seed 20261118, the pilot selects 20/20/5 instructions per human/synthetic split: 90 inputs, 180 outputs. Normalized exact prompt-instruction overlap is excluded. Formula families may overlap, especially Pick's five patterns; this is not unseen-formula generalization.
+
+Both arms use \path|openai/gpt-4o-2024-11-20|, temperature 0, a 4,000-token output cap, and up to three repairs. Custom is domain-adapted. The baseline reconstructs the public direct-LTL prompt contract and prefix output, replacing generic examples with shared Pan examples. It generates no Python. Common validation feedback is used; neither prompts nor repairs are claimed to exactly reproduce the publication.
+
+Spot 2.16.3 performs bounded infinite-trace equivalence checks in WSL. Predicate names are mapped consistently; the native Cleanup symbol \texttt{X} is treated as an atom rather than mistaken for next. Gold formulas never enter generation/repair requests. The exact GPT-4o snapshot used in the original publication is not established.
+
+\section{What We Found}
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Completed expanded CTF benchmark. Agreement and validity use 288 formula-expected outputs per row; appropriate rejection uses 72 outputs; repair incidence uses all 360 outputs. All percentages reflect final outputs after permitted repairs.}
+\label{tab:ctf}
+\begin{tabular}{llrrrrr}
+\toprule
+Model (total/active) & Workflow & Agreement & Syntax valid & Appropriate rejection & Repair incidence & Mean latency\\
+\midrule
+Ultra (550B/55B) & Custom & 256/288 (88.89\%) & 100\% & 41/72 (56.94\%) & 33.89\% & 27.0 s\\
+& Codegen adapter & 206/288 (71.53\%) & 100\% & 0/72 (0\%) & 17.78\% & 57.8 s\\
+& IBM adapter & 48/288 (16.67\%) & 30.56\% & 67/72 (93.06\%) & 0\% & 31.6 s\\
+\midrule
+Super VL (120B/12B) & Custom & 240/288 (83.33\%) & 99.65\% & 49/72 (68.06\%) & 19.17\% & 17.3 s\\
+& Codegen adapter & 190/288 (65.97\%) & 100\% & 0/72 (0\%) & 18.06\% & 37.5 s\\
+& IBM adapter & 46/288 (15.97\%) & 28.13\% & 63/72 (87.50\%) & 0\% & 25.9 s\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Valid Syntax Did Not Settle the CTF Comparison}
+Table~\ref{tab:ctf} reports all 2,160 outputs across the two completed NVIDIA studies. The custom workflow has higher formula-reference agreement in both models, while the codegen adapter attains perfect final syntax validity. Therefore, syntactic success does not explain the semantic ranking. IBM's high appropriate-rejection rate coexists with low formula-case agreement and must not be treated as a single overall accuracy score.
+
+The custom workflow's Ultra result exceeds its Super VL result by 5.56 percentage points. Ultra has approximately 4.58 times as many total parameters, but model architecture, training, inference settings, and provider behavior also differ. These observations do not establish a causal scaling law or a compute-efficiency advantage.
+
+For context, the original 40-instruction, three-trial Ultra comparison achieved 90/96 formula matches for custom (93.75\%) and 69/96 for codegen (71.88\%). Its different sample and denominator explain why those numbers should not be substituted for the expanded-study results.
+
+\subsection{Looking Inside the Wrong Answers}
+An offline audit of Ultra's 360 outputs per workflow separates observable symptoms. For the codegen adapter, 52 formulas strictly strengthened the reference, nine weakened it, and 21 otherwise disagreed or were inconclusive; 20 outputs failed code interpretation and one reached an output limit without a formula. On all 72 rejection-expected trials it failed to reject: 51 produced formulas and 21 had construction/output failures. Its 206 formula matches complete the accounting.
+
+IBM explicitly refused 172 formula-expected trials, while 30 no-formula outcomes reached the output cap. These distinguish limited template coverage from truncation; neither should automatically be called a syntax mistake. The audit also found 17 weakened formulas. The eight-template, one-template-per-request adaptation limits what can be represented and prevents attributing all of IBM's low agreement to the underlying model.
+
+One illustrative error replaces an existential pickup-then-capture objective with $G(\ap{has\_flag}\rightarrow F\ap{captured})$. The latter can hold when possession never occurs. Another adds a precedence condition absent from the English, creating a stronger contract. These examples show why successful construction is insufficient. The buckets remain diagnostic symptoms, not experimentally established causes.
+
+\subsection{Counting the Work Behind Each Answer}
+\begin{table}[t]
+\centering\small
+\caption{Archived Ultra audit: actual requests include repair and failed recovery calls; smoke is excluded. Token totals cover requests with provider usage, not missing records. Reported cost is zero on all metered requests.}
+\label{tab:usage}
+\begin{tabular}{lrrr}
+\toprule
+Workflow & Calls & With usage & Reported total tokens\\
+\midrule
+Custom & 533 & 529 & 793,453\\
+Codegen & 496 & 485 & 4,803,171\\
+IBM & 385 & 360 & 1,264,876\\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:usage} counts actual API requests, not just retained outputs. Codegen's larger prompt/constructor context and output histories accompany substantially higher reported token use, but the audit does not isolate their individual contributions. Zero billed cost on a free route is not evidence of zero computational cost. Latency also includes workflow processing and provider conditions, not merely model compute.
+
+The ledger retains input, completion, reasoning, total tokens, and reported cost per attempt, including repairs and failed recovery calls. Missing usage/cost remains unknown. Reasoning counts are retained separately and are not added to completion/total counts; provider fields can be inconsistent. Coverage denominators accompany aggregates rather than silently treating unmetered failures as zero. Thus, token, monetary, and latency comparisons describe distinct practical costs.
+
+\subsection{What Happened When We Used a Smaller Model?}
+Cohere North Mini Code offered a useful smaller-model comparison: 30B total and 3B active parameters, versus Ultra's 550B/55B and Super VL's 120B/12B. Its custom and codegen arms each finished all 360 outputs before the provider route became unavailable. Table~\ref{tab:cohere} therefore reports complete results for those two arms while keeping IBM explicitly incomplete.
+
+\begin{table}[t]
+\centering\small
+\caption{Cohere North Mini Code (30B total/3B active). Agreement and validity use formula-expected cases. IBM's zeros reflect unusable responses, not 210 demonstrated semantic mistranslations.}
+\label{tab:cohere}
+\begin{tabular}{lrrr}
+\toprule
+Metric & Custom & Codegen & IBM (partial)\\
+\midrule
+Outputs / 360 & 360 & 360 & 258\\
+Reference matches & 202/288 & 183/288 & 0/210\\
+Agreement & 70.14\% & 63.54\% & 0\%\\
+Syntax-valid & 279/288 & 286/288 & 0/210\\
+Appropriate rejection & 19/72 & 0/72 & 0/48\\
+Inputs repaired & 141/360 & 63/360 & 0/258\\
+Mean latency & 20.1 s & 27.7 s & 12.5 s\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The custom workflow retained an advantage in reference agreement on this model, but its 70.14\% result was below both NVIDIA custom results. We therefore did not observe the approximately 80\% smaller-model result discussed as a possible efficiency opportunity. Nor does parameter count by itself measure efficiency: token use, latency, and serving conditions must also be considered.
+
+IBM's Cohere result requires a different explanation. All 258 measured outputs fall in the no-formula/parser-output failure bucket; inspected records report no final text with \texttt{finish\_reason=stop}. The pipeline could not produce a usable formula from these responses. This is an output/interface failure observation, not evidence that the model interpreted every instruction incorrectly. The remaining 102 IBM cases were not served and are excluded from its measured denominator.
+
+\subsection{A Second Test: Drone, Cleanup, and Pick}
+The CTF results alone could not tell us how a domain-adapted custom translator would compare outside its original vocabulary. We therefore ran a separate GPT-4o pilot using the Pan datasets. Table~\ref{tab:pan} gives the overall results; Table~\ref{tab:domains} shows where the matches occurred.
+
+\begin{table}[t]
+\centering\small
+\caption{Completed GPT-4o pilot on 90 shared instructions per method. Both columns assess final outputs after permitted repairs. This compares direct translation methods, not Python code generation.}
+\label{tab:pan}
+\begin{tabular}{lrr}
+\toprule
+Metric & Custom adapted & Direct baseline\\
+\midrule
+Reference-equivalent & 68/90 (75.6\%) & 67/90 (74.4\%)\\
+Final valid formula & 82/90 (91.1\%) & 90/90 (100\%)\\
+Inputs repaired & 12/90 (13.3\%) & 2/90 (2.2\%)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Reference-equivalent outputs by dataset and instruction source in the GPT-4o pilot. Small strata are descriptive, not independent evidence of superiority.}
+\label{tab:domains}
+\begin{tabular}{llrr}
+\toprule
+Dataset & Source & Custom & Direct baseline\\
+\midrule
+Drone & Human & 10/20 & 8/20\\
+Drone & Synthetic & 19/20 & 18/20\\
+Cleanup & Human & 15/20 & 16/20\\
+Cleanup & Synthetic & 17/20 & 16/20\\
+Pick & Human & 2/5 & 4/5\\
+Pick & Synthetic & 5/5 & 5/5\\
+\midrule
+Total & & 68/90 & 67/90\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The first finding is how close the semantic totals are: the methods differ by one instruction. The second is that validity tells a different story. The direct baseline produced usable formulas on every input, while the custom arm did not. Its perfect validity therefore did not translate into higher reference agreement. Because this baseline directly emits prefix logic, we cannot explain its validity by an extra generated-function step.
+
+Synthetic instructions had more matches than human instructions in both methods: custom 41/45 versus 27/45, baseline 39/45 versus 28/45. This observation suggests inspecting wording and annotation conventions, but it does not establish why the difference occurred. The full pilot completed without infrastructure errors and accounted for \$0.456025 in API cost. Its shared-example design is controlled, but differences from the publication's exact model, examples, and full-corpus evaluation prevent an exact-replication claim.
+
+\subsection{Where the Remaining Runs Stand}
+The November 22 snapshot contains 978/1,080 Cohere outputs and 838/1,080 Dots3-Note outputs (280B total/16B active). Dots has 358 custom, 240 codegen, and 240 IBM outputs; its three-workflow comparison remains incomplete. Interruptions included quotas, timeouts, malformed responses, and subsequently no serving endpoint for Cohere's free route. These are missing observations, not incorrect translations.
+
+Recursive Flint (40B/2.5B) is being assessed as an additional model. Its results must form a new study, not fill Cohere's missing cells. Existing outcomes remain preserved; incomplete model coverage is not presented as a final ranking.
+
+\section{Limitations and Next Steps}
+A reference formula is an interpretation, not a guarantee that the English has one meaning. Independent review is especially important for ambiguous cases. The CTF scorer treats predicates as independent, although the glossary relates \texttt{teammate\_safe} and tagging. A supplementary grounding-invariant check changes some mismatch labels; it does not replace primary scores or establish physical realizability.
+
+Native request caps and generation settings differ, so these studies cannot isolate prompting, templates, or code generation as causes. Three trials are not independent datasets, and paraphrases share semantic families. Family-clustered uncertainty and paired analyses are needed before stronger statistical claims. Free-route availability and unpinned revisions also limit reproducibility.
+
+Next, we should complete available conditions, review references, and freeze held-out families before tuning prompts. Equal-budget ablations can separate representation effects from extra repair opportunities. Showing users a plain-English rendering of the formula could expose unwanted constraints before downstream use. Human review and formal validation address different risks; neither syntax nor another fluent model response independently proves intent preservation.
+
+\section{Conclusion}
+The completed CTF studies show higher reference agreement for the custom workflow under the evaluated NVIDIA models, alongside stronger syntax reliability for the codegen adapter. IBM's adaptation exposes a substantial capability mismatch on compositional requests. The separate GPT-4o pilot shows a different tradeoff: nearly equal reference agreement, with higher validity and fewer repairs for the direct-LTL baseline. Together, these results motivate reporting meaning, validity, refusal behavior, and engineering cost separately. They support retaining the custom CTF workflow as a working baseline while reviewing references and investigating hybrid validation, rather than asserting that one method universally dominates.
+
+\begin{thebibliography}{9}
+\bibitem{rabiei} B. Rabiei, M. Kumar A.R., Z. Dai, S. L.S.R. Pilla, Q. Dong, and N. Atanasov, ``LTLCodeGen: Code Generation of Syntactically Correct Temporal Logic for Robot Task Planning,'' arXiv:2503.07902v2, 2025. [Online]. Available: \url{https://arxiv.org/abs/2503.07902}
+\bibitem{ibm} IBM, ``NL2LTL: Natural Language to Linear Temporal Logic,'' software, version 0.0.6. [Online]. Available: \url{https://github.com/IBM/nl2ltl}
+\bibitem{pan} J. Pan, G. Chou, and D. Berenson, ``Data-Efficient Learning of Natural Language to Linear Temporal Logic Translators for Robot Task Specification,'' in \emph{Proc. IEEE International Conference on Robotics and Automation}, 2023. Data/code: \url{https://github.com/UM-ARM-Lab/Efficient-Eng-2-LTL}
+\bibitem{spot} Spot Project, ``Spot: A Platform for LTL and $\omega$-Automata Manipulation,'' software, version 2.16.3 used for the robotics pilot. [Online]. Available: \url{https://spot.lre.epita.fr/}
+\end{thebibliography}
+\end{document}

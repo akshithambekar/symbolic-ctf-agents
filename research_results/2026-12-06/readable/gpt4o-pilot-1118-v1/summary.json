@@ -1,0 +1,122 @@
+[
+  {
+    "method": "custom",
+    "domain": "clean-up",
+    "split": "human",
+    "n": 20,
+    "valid": 17,
+    "correct": 15,
+    "repairs": 3,
+    "latency_seconds": 2.727745834999587
+  },
+  {
+    "method": "custom",
+    "domain": "clean-up",
+    "split": "synthetic",
+    "n": 20,
+    "valid": 19,
+    "correct": 17,
+    "repairs": 2,
+    "latency_seconds": 4.733482945000651
+  },
+  {
+    "method": "custom",
+    "domain": "drone-planning",
+    "split": "human",
+    "n": 20,
+    "valid": 18,
+    "correct": 10,
+    "repairs": 5,
+    "latency_seconds": 3.1897980399993684
+  },
+  {
+    "method": "custom",
+    "domain": "drone-planning",
+    "split": "synthetic",
+    "n": 20,
+    "valid": 20,
+    "correct": 19,
+    "repairs": 0,
+    "latency_seconds": 2.1735676849999437
+  },
+  {
+    "method": "custom",
+    "domain": "pick-and-place",
+    "split": "human",
+    "n": 5,
+    "valid": 3,
+    "correct": 2,
+    "repairs": 2,
+    "latency_seconds": 3.371217099999194
+  },
+  {
+    "method": "custom",
+    "domain": "pick-and-place",
+    "split": "synthetic",
+    "n": 5,
+    "valid": 5,
+    "correct": 5,
+    "repairs": 0,
+    "latency_seconds": 2.038695660002122
+  },
+  {
+    "method": "paper_direct",
+    "domain": "clean-up",
+    "split": "human",
+    "n": 20,
+    "valid": 20,
+    "correct": 16,
+    "repairs": 1,
+    "latency_seconds": 2.7458577449993755
+  },
+  {
+    "method": "paper_direct",
+    "domain": "clean-up",
+    "split": "synthetic",
+    "n": 20,
+    "valid": 20,
+    "correct": 16,
+    "repairs": 1,
+    "latency_seconds": 4.945239359999323
+  },
+  {
+    "method": "paper_direct",
+    "domain": "drone-planning",
+    "split": "human",
+    "n": 20,
+    "valid": 20,
+    "correct": 8,
+    "repairs": 0,
+    "latency_seconds": 2.5527591199999735
+  },
+  {
+    "method": "paper_direct",
+    "domain": "drone-planning",
+    "split": "synthetic",
+    "n": 20,
+    "valid": 20,
+    "correct": 18,
+    "repairs": 0,
+    "latency_seconds": 2.3112057600010303
+  },
+  {
+    "method": "paper_direct",
+    "domain": "pick-and-place",
+    "split": "human",
+    "n": 5,
+    "valid": 5,
+    "correct": 4,
+    "repairs": 0,
+    "latency_seconds": 2.361821539999801
+  },
+  {
+    "method": "paper_direct",
+    "domain": "pick-and-place",
+    "split": "synthetic",
+    "n": 5,
+    "valid": 5,
+    "correct": 5,
+    "repairs": 0,
+    "latency_seconds": 2.0389716199992107
+  }
+]

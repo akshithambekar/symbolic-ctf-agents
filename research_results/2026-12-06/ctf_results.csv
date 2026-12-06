@@ -1,0 +1,13 @@
+study,model,method,measured,scheduled,formula_expected,reference_matches,syntax_valid,rejection_expected,correct_rejection,inputs_repaired,mean_latency_seconds
+completed_nvidia,nvidia/nemotron-3-ultra-550b-a55b:free,current,360,360,288,256,288,72,41,122,26.99962386055595
+completed_nvidia,nvidia/nemotron-3-ultra-550b-a55b:free,ibm,360,360,288,48,88,72,67,0,31.6114498997228
+completed_nvidia,nvidia/nemotron-3-ultra-550b-a55b:free,ltlcodegen,360,360,288,206,288,72,0,64,57.84211924555426
+completed_nvidia,nvidia/nemotron-3.5-super-vl:free,current,360,360,288,240,287,72,49,69,17.34010245333248
+completed_nvidia,nvidia/nemotron-3.5-super-vl:free,ibm,360,360,288,46,81,72,63,0,25.933498535000403
+completed_nvidia,nvidia/nemotron-3.5-super-vl:free,ltlcodegen,360,360,288,190,288,72,0,65,37.51597770666611
+incomplete_cohere_dots,cohere/north-mini-code:free,current,360,360,288,202,279,72,19,141,20.146555161111852
+incomplete_cohere_dots,cohere/north-mini-code:free,ibm,258,360,210,0,0,48,0,0,12.480920672481043
+incomplete_cohere_dots,cohere/north-mini-code:free,ltlcodegen,360,360,288,183,286,72,0,63,27.668600083056422
+incomplete_cohere_dots,dots-studio/dots-3-note-preview:free,current,358,360,288,215,277,70,26,87,70.84521996284883
+incomplete_cohere_dots,dots-studio/dots-3-note-preview:free,ibm,240,360,192,28,68,48,39,0,45.35854140249915
+incomplete_cohere_dots,dots-studio/dots-3-note-preview:free,ltlcodegen,240,360,192,98,146,48,0,68,273.32842724124936

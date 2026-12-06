@@ -1,0 +1,6 @@
+# Historical hashes cover exact bytes, including original line endings.
+paper_benchmark/reference_run/** -text
+paper_benchmark/ibm/upstream/** -text
+paper_benchmark/validation/** -text
+paper_benchmark/study/candidate_v1/** -text
+paper_benchmark/extension/upstream_data/** -text

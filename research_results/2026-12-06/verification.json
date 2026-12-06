@@ -1,0 +1,12 @@
+{
+  "verified": true,
+  "runs": 68,
+  "files": 67582,
+  "manifest_sha256": "b7f98225381e218fbc35c48a9c0ac3c5ff027b234003e0fee54ae551967eab0c",
+  "checks": [
+    "Every archived file matches its exported SHA-256",
+    "All ZIPs passed CRC checks",
+    "No OpenRouter/project API credential patterns detected"
+  ],
+  "sanitized_files": 1270
+}
