@@ -38,19 +38,26 @@ class MaritimeEnv(gym.Env):
             raise ValueError(
                 f"1v1 cannot ground these propositions: {sorted(requested - grounded)}"
             )
-        self.game = pyquaticus_v0.PyQuaticusEnv(
-            team_size=1,
-            action_space="continuous",
-            config_dict={
-                "max_time": horizon,
-                "max_score": 1,
-                "tau": 0.1,
-                "sim_speedup_factor": 10,
-                "dynamics": dynamics,
-                "tagging_cooldown": 30.0,
-                "suppress_numpy_warnings": False,
-            },
-        )
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore",
+                message="divide by zero encountered in divide",
+                category=RuntimeWarning,
+                module=r"pyquaticus\.utils\.utils",
+            )
+            self.game = pyquaticus_v0.PyQuaticusEnv(
+                team_size=1,
+                action_space="continuous",
+                config_dict={
+                    "max_time": horizon,
+                    "max_score": 1,
+                    "tau": 0.1,
+                    "sim_speedup_factor": 10,
+                    "dynamics": dynamics,
+                    "tagging_cooldown": 30.0,
+                    "suppress_numpy_warnings": False,
+                },
+            )
         # Upstream BaseUSV.reset() resets thrust/rudder but retains PID history.
         # Restore pristine controllers so evaluation does not depend on prior episodes.
         self.initial_controllers = {
