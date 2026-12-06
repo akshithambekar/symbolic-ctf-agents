@@ -1,0 +1,20 @@
+{
+  "drone-planning": {
+    "url": "https://raw.githubusercontent.com/UM-ARM-Lab/Efficient-Eng-2-LTL/7c778144c6bfcfecd14b3df5fbb6a40d2e15fd17/datasets/drone-planning/golden.jsonl",
+    "sha256": "2021dbae434adeb703d0ff48de3f9228c43b70421b9c97688e15d2d8c22588c9",
+    "items": 6185,
+    "unique_formulas": 355
+  },
+  "clean-up": {
+    "url": "https://raw.githubusercontent.com/UM-ARM-Lab/Efficient-Eng-2-LTL/7c778144c6bfcfecd14b3df5fbb6a40d2e15fd17/datasets/clean-up/golden.jsonl",
+    "sha256": "d865ee0706e420cc35295a9c237e2ea3eceb0e0f87c7b1739013dd9448c73de1",
+    "items": 3382,
+    "unique_formulas": 39
+  },
+  "pick-and-place": {
+    "url": "https://raw.githubusercontent.com/UM-ARM-Lab/Efficient-Eng-2-LTL/7c778144c6bfcfecd14b3df5fbb6a40d2e15fd17/datasets/pick-and-place/golden.jsonl",
+    "sha256": "fe1a0d48d87f6a65c82b7645e8d3dc2709f0b19adf16379eb7df066e1ca4b8a8",
+    "items": 744,
+    "unique_formulas": 5
+  }
+}

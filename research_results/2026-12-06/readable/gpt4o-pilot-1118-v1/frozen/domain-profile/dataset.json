@@ -1,0 +1,947 @@
+{
+  "version": "gold-domain-pilot-v1",
+  "source_revision": "7c778144c6bfcfecd14b3df5fbb6a40d2e15fd17",
+  "seed": 20261117,
+  "semantics": "standard LTL over infinite traces",
+  "sampling": "one random instruction per sampled raw reference string group",
+  "domains": {
+    "drone-planning": {
+      "source_sha256": "2021dbae434adeb703d0ff48de3f9228c43b70421b9c97688e15d2d8c22588c9",
+      "original_items": 6185,
+      "reference_string_groups": 355,
+      "sample_count": 20,
+      "mapping": {
+        "blue_room": "p0",
+        "first_floor": "p1",
+        "green_room": "p2",
+        "landmark_1": "p3",
+        "landmark_2": "p4",
+        "landmark_3": "p5",
+        "orange_room": "p6",
+        "purple_room": "p7",
+        "red_room": "p8",
+        "second_floor": "p9",
+        "third_floor": "p10",
+        "yellow_room": "p11"
+      },
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)"
+    },
+    "clean-up": {
+      "source_sha256": "d865ee0706e420cc35295a9c237e2ea3eceb0e0f87c7b1739013dd9448c73de1",
+      "original_items": 3382,
+      "reference_string_groups": 39,
+      "sample_count": 20,
+      "mapping": {
+        "B": "p0",
+        "C": "p1",
+        "R": "p2",
+        "X": "p3",
+        "Y": "p4",
+        "Z": "p5"
+      },
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)"
+    },
+    "pick-and-place": {
+      "source_sha256": "fe1a0d48d87f6a65c82b7645e8d3dc2709f0b19adf16379eb7df066e1ca4b8a8",
+      "original_items": 744,
+      "reference_string_groups": 5,
+      "sample_count": 5,
+      "mapping": {
+        "A": "p0",
+        "B": "p1",
+        "C": "p2",
+        "R": "p3",
+        "S": "p4",
+        "Y": "p5"
+      },
+      "glossary": "p0: any cubes (source symbol A)\np1: any non blue cubes (source symbol B)\np2: any non green cubes (source symbol C)\np3: any non red cubes (source symbol R)\np4: scan (source symbol S)\np5: any non yellow cubes (source symbol Y)"
+    }
+  },
+  "items": [
+    {
+      "id": "drone-planning-1191",
+      "domain": "drone-planning",
+      "source_row": 1191,
+      "instruction": "always avoid the orange room to navigate to landmark one .",
+      "original_reference": "F ( landmark_1 & ~ orange_room )",
+      "reference": "F((p3) & (!(p6)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-4187",
+      "domain": "drone-planning",
+      "source_row": 4187,
+      "instruction": "go to the blue room , avoiding landmark two .",
+      "original_reference": "F ( blue_room & ~ landmark_2 )",
+      "reference": "F((p0) & (!(p4)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-6108",
+      "domain": "drone-planning",
+      "source_row": 6108,
+      "instruction": "go to landmark three , then go to landmark two .",
+      "original_reference": "F ( landmark_3 & F ( landmark_2 ) )",
+      "reference": "F((p5) & (F(p4)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-3134",
+      "domain": "drone-planning",
+      "source_row": 3134,
+      "instruction": "while always avoiding the red room , go to landmark two .",
+      "original_reference": "F ( landmark_2 & ~ red_room )",
+      "reference": "F((p4) & (!(p8)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-5002",
+      "domain": "drone-planning",
+      "source_row": 5002,
+      "instruction": "go to landmark two without leaving the purple room .",
+      "original_reference": "F ( landmark_2 ) & G ( purple_room )",
+      "reference": "(F(p4)) & (G(p7))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-3589",
+      "domain": "drone-planning",
+      "source_row": 3589,
+      "instruction": "avoid the blue room and navigate to the purple room .",
+      "original_reference": "F ( purple_room & ~ blue_room )",
+      "reference": "F((p7) & (!(p0)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-4474",
+      "domain": "drone-planning",
+      "source_row": 4474,
+      "instruction": "go to the orange room and avoid the blue room .",
+      "original_reference": "F ( orange_room & ~ blue_room )",
+      "reference": "F((p6) & (!(p0)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-509",
+      "domain": "drone-planning",
+      "source_row": 509,
+      "instruction": "go to the purple room without going to the green room .",
+      "original_reference": "F ( purple_room & ~ green_room )",
+      "reference": "F((p7) & (!(p2)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-4756",
+      "domain": "drone-planning",
+      "source_row": 4756,
+      "instruction": "always go from the third floor to the second floor .",
+      "original_reference": "F ( third_floor & F ( second_floor ) )",
+      "reference": "F((p10) & (F(p9)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-610",
+      "domain": "drone-planning",
+      "source_row": 610,
+      "instruction": "always avoid landmark two and navigate to the first floor .",
+      "original_reference": "F ( first_floor & ~ landmark_2 )",
+      "reference": "F((p1) & (!(p4)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-5333",
+      "domain": "drone-planning",
+      "source_row": 5333,
+      "instruction": "move to the blue room then continue to the orange room .",
+      "original_reference": "F ( blue_room & F ( orange_room ) )",
+      "reference": "F((p0) & (F(p6)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-569",
+      "domain": "drone-planning",
+      "source_row": 569,
+      "instruction": "navigate to the purple room , always avoiding the red room .",
+      "original_reference": "F ( purple_room & ~ red_room )",
+      "reference": "F((p7) & (!(p8)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-5735",
+      "domain": "drone-planning",
+      "source_row": 5735,
+      "instruction": "go through the orange room then to the second floor .",
+      "original_reference": "F ( orange_room & F ( second_floor ) )",
+      "reference": "F((p6) & (F(p9)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-6074",
+      "domain": "drone-planning",
+      "source_row": 6074,
+      "instruction": "head to landmark one after going to the orange room .",
+      "original_reference": "F ( orange_room & F ( landmark_1 ) )",
+      "reference": "F((p6) & (F(p3)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-2850",
+      "domain": "drone-planning",
+      "source_row": 2850,
+      "instruction": "always avoid the purple room , go to the third floor .",
+      "original_reference": "F ( third_floor & ~ purple_room )",
+      "reference": "F((p10) & (!(p7)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-4003",
+      "domain": "drone-planning",
+      "source_row": 4003,
+      "instruction": "go to the blue room by first visiting landmark one .",
+      "original_reference": "F ( landmark_1 & F ( blue_room ) )",
+      "reference": "F((p3) & (F(p0)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-1226",
+      "domain": "drone-planning",
+      "source_row": 1226,
+      "instruction": "avoid the blue room and travel to the yellow room .",
+      "original_reference": "F ( yellow_room & ~ blue_room )",
+      "reference": "F((p11) & (!(p0)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-1346",
+      "domain": "drone-planning",
+      "source_row": 1346,
+      "instruction": "go to the red room without going to the yellow room .",
+      "original_reference": "F ( red_room & ~ yellow_room )",
+      "reference": "F((p8) & (!(p11)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-1634",
+      "domain": "drone-planning",
+      "source_row": 1634,
+      "instruction": "go to third floor without going into the green room",
+      "original_reference": "F ( third_floor & ~ green_room )",
+      "reference": "F((p10) & (!(p2)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "drone-planning-5353",
+      "domain": "drone-planning",
+      "source_row": 5353,
+      "instruction": "move to landmark two and then proceed to the blue room .",
+      "original_reference": "F ( landmark_2 & F ( blue_room ) )",
+      "reference": "F((p4) & (F(p0)))",
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "id": "clean-up-2859",
+      "domain": "clean-up",
+      "source_row": 2859,
+      "instruction": "go through the room which isn t red to get to the green room",
+      "original_reference": "& F C G ! R",
+      "reference": "(F(p1)) & (G(!(p2)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-350",
+      "domain": "clean-up",
+      "source_row": 350,
+      "instruction": "go to green area by avoiding yellow area",
+      "original_reference": "& F C G ! Y",
+      "reference": "(F(p1)) & (G(!(p4)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-2989",
+      "domain": "clean-up",
+      "source_row": 2989,
+      "instruction": "get to the red room by avoiding the green room",
+      "original_reference": "& F R G ! C",
+      "reference": "(F(p2)) & (G(!(p1)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-2156",
+      "domain": "clean-up",
+      "source_row": 2156,
+      "instruction": "go to the red room avoiding the yellow room",
+      "original_reference": "& F R G ! Y",
+      "reference": "(F(p2)) & (G(!(p4)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-2590",
+      "domain": "clean-up",
+      "source_row": 2590,
+      "instruction": "get to the blue room through red or yellow rooms only",
+      "original_reference": "F & | R Y F B",
+      "reference": "F(((p2) | (p4)) & (F(p0)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-2716",
+      "domain": "clean-up",
+      "source_row": 2716,
+      "instruction": "avoid the red room and move to the yellow room",
+      "original_reference": "& F Y G ! R",
+      "reference": "(F(p4)) & (G(!(p2)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-1991",
+      "domain": "clean-up",
+      "source_row": 1991,
+      "instruction": "move into the green room",
+      "original_reference": "F C",
+      "reference": "F(p1)",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-1385",
+      "domain": "clean-up",
+      "source_row": 1385,
+      "instruction": "go through the red room and into the blue room",
+      "original_reference": "F & R F B",
+      "reference": "F((p2) & (F(p0)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-751",
+      "domain": "clean-up",
+      "source_row": 751,
+      "instruction": "move to the red room move to the yellow item move the yellow item to the green room",
+      "original_reference": "F & R F Z",
+      "reference": "F((p2) & (F(p5)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-2427",
+      "domain": "clean-up",
+      "source_row": 2427,
+      "instruction": "move to the yellow room and then move to the green room",
+      "original_reference": "F & Y F C",
+      "reference": "F((p4) & (F(p1)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-1570",
+      "domain": "clean-up",
+      "source_row": 1570,
+      "instruction": "move to the large yellow room by passing through the small green room",
+      "original_reference": "F & C F Y",
+      "reference": "F((p1) & (F(p4)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-3337",
+      "domain": "clean-up",
+      "source_row": 3337,
+      "instruction": "move from the pink box into the yellow box by way of the blue or red box avoiding the yellow box",
+      "original_reference": "F & | R B F Y",
+      "reference": "F(((p2) | (p0)) & (F(p4)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-303",
+      "domain": "clean-up",
+      "source_row": 303,
+      "instruction": "go into the red room",
+      "original_reference": "F R",
+      "reference": "F(p2)",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-3162",
+      "domain": "clean-up",
+      "source_row": 3162,
+      "instruction": "go to yellow but not through blue",
+      "original_reference": "& F Y G ! B",
+      "reference": "(F(p4)) & (G(!(p0)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-3012",
+      "domain": "clean-up",
+      "source_row": 3012,
+      "instruction": "pass through any room that is not green to reach the yellow room",
+      "original_reference": "& F Y G ! C",
+      "reference": "(F(p4)) & (G(!(p1)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-3072",
+      "domain": "clean-up",
+      "source_row": 3072,
+      "instruction": "enter the blue room without entering a yellow room",
+      "original_reference": "& F B G ! Y",
+      "reference": "(F(p0)) & (G(!(p4)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-1508",
+      "domain": "clean-up",
+      "source_row": 1508,
+      "instruction": "go to blue via yellow",
+      "original_reference": "F & Y F B",
+      "reference": "F((p4) & (F(p0)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-2212",
+      "domain": "clean-up",
+      "source_row": 2212,
+      "instruction": "go through the green or red room to reach the blue room",
+      "original_reference": "F & | R C F B",
+      "reference": "F(((p2) | (p1)) & (F(p0)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-2665",
+      "domain": "clean-up",
+      "source_row": 2665,
+      "instruction": "go to blue room through green or red room",
+      "original_reference": "F & | C R F B",
+      "reference": "F(((p1) | (p2)) & (F(p0)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "clean-up-2228",
+      "domain": "clean-up",
+      "source_row": 2228,
+      "instruction": "move to the green room by going through red or yellow only",
+      "original_reference": "F & | R Y F C",
+      "reference": "F(((p2) | (p4)) & (F(p1)))",
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "pick-and-place-345",
+      "domain": "pick-and-place",
+      "source_row": 345,
+      "instruction": "watch for blocks to be set down and then move them into the basket but not any blue ones",
+      "original_reference": "G & U S ! B F B",
+      "reference": "G(((p4) U (!(p1))) & (F(p1)))",
+      "glossary": "p0: any cubes (source symbol A)\np1: any non blue cubes (source symbol B)\np2: any non green cubes (source symbol C)\np3: any non red cubes (source symbol R)\np4: scan (source symbol S)\np5: any non yellow cubes (source symbol Y)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "pick-and-place-225",
+      "domain": "pick-and-place",
+      "source_row": 225,
+      "instruction": "pick up all of the yellow green and blue blocks and put them into the box leaving the orange ones on the table",
+      "original_reference": "G & U S ! R F R",
+      "reference": "G(((p4) U (!(p3))) & (F(p3)))",
+      "glossary": "p0: any cubes (source symbol A)\np1: any non blue cubes (source symbol B)\np2: any non green cubes (source symbol C)\np3: any non red cubes (source symbol R)\np4: scan (source symbol S)\np5: any non yellow cubes (source symbol Y)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "pick-and-place-563",
+      "domain": "pick-and-place",
+      "source_row": 563,
+      "instruction": "collect all color blocks except yellow ones",
+      "original_reference": "G & U S ! Y F Y",
+      "reference": "G(((p4) U (!(p5))) & (F(p5)))",
+      "glossary": "p0: any cubes (source symbol A)\np1: any non blue cubes (source symbol B)\np2: any non green cubes (source symbol C)\np3: any non red cubes (source symbol R)\np4: scan (source symbol S)\np5: any non yellow cubes (source symbol Y)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "pick-and-place-544",
+      "domain": "pick-and-place",
+      "source_row": 544,
+      "instruction": "move back and forth over the open area of the table scanning for cologreen objects then place the non green ones into the bin",
+      "original_reference": "G & U S ! C F C",
+      "reference": "G(((p4) U (!(p2))) & (F(p2)))",
+      "glossary": "p0: any cubes (source symbol A)\np1: any non blue cubes (source symbol B)\np2: any non green cubes (source symbol C)\np3: any non red cubes (source symbol R)\np4: scan (source symbol S)\np5: any non yellow cubes (source symbol Y)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    },
+    {
+      "id": "pick-and-place-45",
+      "domain": "pick-and-place",
+      "source_row": 45,
+      "instruction": "move all cubes placed on the table to the basket",
+      "original_reference": "G & U S ! A F A",
+      "reference": "G(((p4) U (!(p0))) & (F(p0)))",
+      "glossary": "p0: any cubes (source symbol A)\np1: any non blue cubes (source symbol B)\np2: any non green cubes (source symbol C)\np3: any non red cubes (source symbol R)\np4: scan (source symbol S)\np5: any non yellow cubes (source symbol Y)",
+      "allowed": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ]
+    }
+  ]
+}

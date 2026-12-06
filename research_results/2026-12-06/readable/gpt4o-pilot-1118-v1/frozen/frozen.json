@@ -1,0 +1,1466 @@
+{
+  "version": "pan-shared-fewshot-gpt4o-v1",
+  "source_revision": "7c778144c6bfcfecd14b3df5fbb6a40d2e15fd17",
+  "seed": 20261118,
+  "example_counts": {
+    "drone-planning": 20,
+    "clean-up": 12,
+    "pick-and-place": 5
+  },
+  "examples": {
+    "drone-planning": [
+      {
+        "source_row": 17,
+        "instruction": "go to the blue room, and then the yellow room at last",
+        "canonical": "finally ( and ( the blue room , finally ( the yellow room ) ) )",
+        "original_reference": "F ( blue_room & F ( yellow_room ) )",
+        "ltl": "F((p0) & (F(p11)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_0)",
+          "EVENTUALLY",
+          "reach(object_11)"
+        ]
+      },
+      {
+        "source_row": 338,
+        "instruction": "go to the second floor at last, and avoid the yellow room",
+        "canonical": "finally ( and ( the second floor , not ( the yellow room ) ) )",
+        "original_reference": "F ( second_floor & ~ yellow_room )",
+        "ltl": "F((p9) & (!(p11)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_9)",
+          "NEGATION",
+          "reach(object_11)"
+        ]
+      },
+      {
+        "source_row": 108,
+        "instruction": "go to the orange room at last, and always stay in the yellow room",
+        "canonical": "and ( finally ( the orange room ) , always ( the yellow room ) )",
+        "original_reference": "F ( orange_room ) & G ( yellow_room )",
+        "ltl": "(F(p6)) & (G(p11))",
+        "listed_prefix": [
+          "AND",
+          "EVENTUALLY",
+          "reach(object_6)",
+          "ALWAYS",
+          "reach(object_11)"
+        ]
+      },
+      {
+        "source_row": 312,
+        "instruction": "go to the first floor at last, and always stay in landmark 3",
+        "canonical": "and ( finally ( the first floor ) , always ( landmark 3 ) )",
+        "original_reference": "F ( first_floor ) & G ( landmark_3 )",
+        "ltl": "(F(p1)) & (G(p5))",
+        "listed_prefix": [
+          "AND",
+          "EVENTUALLY",
+          "reach(object_1)",
+          "ALWAYS",
+          "reach(object_5)"
+        ]
+      },
+      {
+        "source_row": 468,
+        "instruction": "go to landmark 2 at last, and always stay in the red room",
+        "canonical": "and ( finally ( landmark 2 ) , always ( the red room ) )",
+        "original_reference": "F ( landmark_2 ) & G ( red_room )",
+        "ltl": "(F(p4)) & (G(p8))",
+        "listed_prefix": [
+          "AND",
+          "EVENTUALLY",
+          "reach(object_4)",
+          "ALWAYS",
+          "reach(object_8)"
+        ]
+      },
+      {
+        "source_row": 291,
+        "instruction": "go to the first floor, and then the yellow room at last",
+        "canonical": "finally ( and ( the first floor , finally ( the yellow room ) ) )",
+        "original_reference": "F ( first_floor & F ( yellow_room ) )",
+        "ltl": "F((p1) & (F(p11)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_1)",
+          "EVENTUALLY",
+          "reach(object_11)"
+        ]
+      },
+      {
+        "source_row": 232,
+        "instruction": "go to the yellow room at last, and avoid the green room",
+        "canonical": "finally ( and ( the yellow room , not ( the green room ) ) )",
+        "original_reference": "F ( yellow_room & ~ green_room )",
+        "ltl": "F((p11) & (!(p2)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_11)",
+          "NEGATION",
+          "reach(object_2)"
+        ]
+      },
+      {
+        "source_row": 203,
+        "instruction": "go to the red room at last, and avoid the first floor",
+        "canonical": "finally ( and ( the red room , not ( the first floor ) ) )",
+        "original_reference": "F ( red_room & ~ first_floor )",
+        "ltl": "F((p8) & (!(p1)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_8)",
+          "NEGATION",
+          "reach(object_1)"
+        ]
+      },
+      {
+        "source_row": 200,
+        "instruction": "avoid go to the red room until go to the yellow room",
+        "canonical": "until ( not ( the red room ) , the yellow room )",
+        "original_reference": "~ ( red_room ) U ( yellow_room )",
+        "ltl": "(!(p8)) U (p11)",
+        "listed_prefix": [
+          "UNTIL",
+          "NEGATION",
+          "reach(object_8)",
+          "reach(object_11)"
+        ]
+      },
+      {
+        "source_row": 523,
+        "instruction": "avoid go to landmark 3 until go to the first floor",
+        "canonical": "until ( not ( landmark 3 ) , the first floor )",
+        "original_reference": "~ ( landmark_3 ) U ( first_floor )",
+        "ltl": "(!(p5)) U (p1)",
+        "listed_prefix": [
+          "UNTIL",
+          "NEGATION",
+          "reach(object_5)",
+          "reach(object_1)"
+        ]
+      },
+      {
+        "source_row": 457,
+        "instruction": "go to landmark 2 at last, and avoid the green room",
+        "canonical": "finally ( and ( landmark 2 , not ( the green room ) ) )",
+        "original_reference": "F ( landmark_2 & ~ green_room )",
+        "ltl": "F((p4) & (!(p2)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_4)",
+          "NEGATION",
+          "reach(object_2)"
+        ]
+      },
+      {
+        "source_row": 311,
+        "instruction": "go to the first floor, and then landmark 3 at last",
+        "canonical": "finally ( and ( the first floor , finally ( landmark 3 ) ) )",
+        "original_reference": "F ( first_floor & F ( landmark_3 ) )",
+        "ltl": "F((p1) & (F(p5)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_1)",
+          "EVENTUALLY",
+          "reach(object_5)"
+        ]
+      },
+      {
+        "source_row": 431,
+        "instruction": "go to landmark 1 at last, and always stay in the first floor",
+        "canonical": "and ( finally ( landmark 1 ) , always ( the first floor ) )",
+        "original_reference": "F ( landmark_1 ) & G ( first_floor )",
+        "ltl": "(F(p3)) & (G(p1))",
+        "listed_prefix": [
+          "AND",
+          "EVENTUALLY",
+          "reach(object_3)",
+          "ALWAYS",
+          "reach(object_1)"
+        ]
+      },
+      {
+        "source_row": 273,
+        "instruction": "go to the first floor at last, and avoid the blue room",
+        "canonical": "finally ( and ( the first floor , not ( the blue room ) ) )",
+        "original_reference": "F ( first_floor & ~ blue_room )",
+        "ltl": "F((p1) & (!(p0)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_1)",
+          "NEGATION",
+          "reach(object_0)"
+        ]
+      },
+      {
+        "source_row": 292,
+        "instruction": "go to the first floor at last, and always stay in the yellow room",
+        "canonical": "and ( finally ( the first floor ) , always ( the yellow room ) )",
+        "original_reference": "F ( first_floor ) & G ( yellow_room )",
+        "ltl": "(F(p1)) & (G(p11))",
+        "listed_prefix": [
+          "AND",
+          "EVENTUALLY",
+          "reach(object_1)",
+          "ALWAYS",
+          "reach(object_11)"
+        ]
+      },
+      {
+        "source_row": 246,
+        "instruction": "go to the yellow room, and then the first floor at last",
+        "canonical": "finally ( and ( the yellow room , finally ( the first floor ) ) )",
+        "original_reference": "F ( yellow_room & F ( first_floor ) )",
+        "ltl": "F((p11) & (F(p1)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_11)",
+          "EVENTUALLY",
+          "reach(object_1)"
+        ]
+      },
+      {
+        "source_row": 419,
+        "instruction": "go to landmark 1 at last, and always stay in the purple room",
+        "canonical": "and ( finally ( landmark 1 ) , always ( the purple room ) )",
+        "original_reference": "F ( landmark_1 ) & G ( purple_room )",
+        "ltl": "(F(p3)) & (G(p7))",
+        "listed_prefix": [
+          "AND",
+          "EVENTUALLY",
+          "reach(object_3)",
+          "ALWAYS",
+          "reach(object_7)"
+        ]
+      },
+      {
+        "source_row": 3,
+        "instruction": "go to the blue room at last, and avoid the green room",
+        "canonical": "finally ( and ( the blue room , not ( the green room ) ) )",
+        "original_reference": "F ( blue_room & ~ green_room )",
+        "ltl": "F((p0) & (!(p2)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_0)",
+          "NEGATION",
+          "reach(object_2)"
+        ]
+      },
+      {
+        "source_row": 105,
+        "instruction": "go to the orange room at last, and avoid the red room",
+        "canonical": "finally ( and ( the orange room , not ( the red room ) ) )",
+        "original_reference": "F ( orange_room & ~ red_room )",
+        "ltl": "F((p6) & (!(p8)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_6)",
+          "NEGATION",
+          "reach(object_8)"
+        ]
+      },
+      {
+        "source_row": 399,
+        "instruction": "go to the third floor at last, and avoid landmark 2",
+        "canonical": "finally ( and ( the third floor , not ( landmark 2 ) ) )",
+        "original_reference": "F ( third_floor & ~ landmark_2 )",
+        "ltl": "F((p10) & (!(p4)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_10)",
+          "NEGATION",
+          "reach(object_4)"
+        ]
+      }
+    ],
+    "clean-up": [
+      {
+        "source_row": 26,
+        "instruction": "go to the yellow room",
+        "canonical": "finally go to the yellow room",
+        "original_reference": "F Y",
+        "ltl": "F(p4)",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "reach(object_4)"
+        ]
+      },
+      {
+        "source_row": 21,
+        "instruction": "go to the red room or go to the yellow room to finally go to the green room",
+        "canonical": "finally ( and ( or ( go to the red room , go to the yellow room ) , finally ( go to the green room ) ) )",
+        "original_reference": "F & | R Y F C",
+        "ltl": "F(((p2) | (p4)) & (F(p1)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "OR",
+          "reach(object_2)",
+          "reach(object_4)",
+          "EVENTUALLY",
+          "reach(object_1)"
+        ]
+      },
+      {
+        "source_row": 43,
+        "instruction": "go to the green room or go to the blue room to finally go to the yellow room",
+        "canonical": "finally ( and ( or ( go to the green room , go to the blue room ) , finally ( go to the yellow room ) ) )",
+        "original_reference": "F & | C B F Y",
+        "ltl": "F(((p1) | (p0)) & (F(p4)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "OR",
+          "reach(object_1)",
+          "reach(object_0)",
+          "EVENTUALLY",
+          "reach(object_4)"
+        ]
+      },
+      {
+        "source_row": 24,
+        "instruction": "go to the red room or go to the green room to finally go to the blue room",
+        "canonical": "finally ( and ( or ( go to the red room , go to the green room ) , finally ( go to the blue room ) ) )",
+        "original_reference": "F & | R C F B",
+        "ltl": "F(((p2) | (p1)) & (F(p0)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "OR",
+          "reach(object_2)",
+          "reach(object_1)",
+          "EVENTUALLY",
+          "reach(object_0)"
+        ]
+      },
+      {
+        "source_row": 11,
+        "instruction": "go to the blue room or go to the green room to finally go to the red room",
+        "canonical": "finally ( and ( or ( go to the blue room , go to the green room ) , finally ( go to the red room ) ) )",
+        "original_reference": "F & | B C F R",
+        "ltl": "F(((p0) | (p1)) & (F(p2)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "OR",
+          "reach(object_0)",
+          "reach(object_1)",
+          "EVENTUALLY",
+          "reach(object_2)"
+        ]
+      },
+      {
+        "source_row": 16,
+        "instruction": "go to the red room or go to the blue room to finally go to the yellow room",
+        "canonical": "finally ( and ( or ( go to the red room , go to the blue room ) , finally ( go to the yellow room ) ) )",
+        "original_reference": "F & | R B F Y",
+        "ltl": "F(((p2) | (p0)) & (F(p4)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "OR",
+          "reach(object_2)",
+          "reach(object_0)",
+          "EVENTUALLY",
+          "reach(object_4)"
+        ]
+      },
+      {
+        "source_row": 0,
+        "instruction": "go to the blue room",
+        "canonical": "finally go to the blue room",
+        "original_reference": "F B",
+        "ltl": "F(p0)",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "reach(object_0)"
+        ]
+      },
+      {
+        "source_row": 8,
+        "instruction": "go to the blue room or go to the yellow room to finally go to the green room",
+        "canonical": "finally ( and ( or ( go to the blue room , go to the yellow room ) , finally ( go to the green room ) ) )",
+        "original_reference": "F & | B Y F C",
+        "ltl": "F(((p0) | (p4)) & (F(p1)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "OR",
+          "reach(object_0)",
+          "reach(object_4)",
+          "EVENTUALLY",
+          "reach(object_1)"
+        ]
+      },
+      {
+        "source_row": 10,
+        "instruction": "go to the blue room, and do not ever go to the green room",
+        "canonical": "and ( finally ( go to the blue room ) , globally ( not ( go to the green room ) ) )",
+        "original_reference": "& F B G ! C",
+        "ltl": "(F(p0)) & (G(!(p1)))",
+        "listed_prefix": [
+          "AND",
+          "EVENTUALLY",
+          "reach(object_0)",
+          "ALWAYS",
+          "NEGATION",
+          "reach(object_1)"
+        ]
+      },
+      {
+        "source_row": 28,
+        "instruction": "go to the yellow room, and do not ever go to the blue room",
+        "canonical": "and ( finally ( go to the yellow room ) , globally ( not ( go to the blue room ) ) )",
+        "original_reference": "& F Y G ! B",
+        "ltl": "(F(p4)) & (G(!(p0)))",
+        "listed_prefix": [
+          "AND",
+          "EVENTUALLY",
+          "reach(object_4)",
+          "ALWAYS",
+          "NEGATION",
+          "reach(object_0)"
+        ]
+      },
+      {
+        "source_row": 27,
+        "instruction": "go to the yellow room first, and then go to the blue room",
+        "canonical": "finally ( and (  go to the yellow room , finally ( go to the blue room )  )  )",
+        "original_reference": "F & Y F B",
+        "ltl": "F((p4) & (F(p0)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "reach(object_4)",
+          "EVENTUALLY",
+          "reach(object_0)"
+        ]
+      },
+      {
+        "source_row": 47,
+        "instruction": "go to the green room or go to the red room to finally go to the yellow room",
+        "canonical": "finally ( and ( or ( go to the green room , go to the red room ) , finally ( go to the yellow room ) ) )",
+        "original_reference": "F & | C R F Y",
+        "ltl": "F(((p1) | (p2)) & (F(p4)))",
+        "listed_prefix": [
+          "EVENTUALLY",
+          "AND",
+          "OR",
+          "reach(object_1)",
+          "reach(object_2)",
+          "EVENTUALLY",
+          "reach(object_4)"
+        ]
+      }
+    ],
+    "pick-and-place": [
+      {
+        "source_row": 3,
+        "instruction": "Look for and pick up any non yellow cubes and put them in crate.",
+        "canonical": "globally ( and ( until ( scan , not ( any non yellow cubes ) ) , finally ( any non yellow cubes ) ) )",
+        "original_reference": "G & U S ! Y F Y",
+        "ltl": "G(((p4) U (!(p5))) & (F(p5)))",
+        "listed_prefix": [
+          "ALWAYS",
+          "AND",
+          "UNTIL",
+          "reach(object_4)",
+          "NEGATION",
+          "reach(object_5)",
+          "EVENTUALLY",
+          "reach(object_5)"
+        ]
+      },
+      {
+        "source_row": 2,
+        "instruction": "Look for and pick up any non blue cubes and put them in crate.",
+        "canonical": "globally ( and ( until ( scan , not ( any non blue cubes ) ) , finally ( any non blue cubes ) ) )",
+        "original_reference": "G & U S ! B F B",
+        "ltl": "G(((p4) U (!(p1))) & (F(p1)))",
+        "listed_prefix": [
+          "ALWAYS",
+          "AND",
+          "UNTIL",
+          "reach(object_4)",
+          "NEGATION",
+          "reach(object_1)",
+          "EVENTUALLY",
+          "reach(object_1)"
+        ]
+      },
+      {
+        "source_row": 0,
+        "instruction": "Look for and pick up any cubes and put them in crate.",
+        "canonical": "globally ( and ( until ( scan , not ( any cubes ) ) , finally ( any cubes ) ) )",
+        "original_reference": "G & U S ! A F A",
+        "ltl": "G(((p4) U (!(p0))) & (F(p0)))",
+        "listed_prefix": [
+          "ALWAYS",
+          "AND",
+          "UNTIL",
+          "reach(object_4)",
+          "NEGATION",
+          "reach(object_0)",
+          "EVENTUALLY",
+          "reach(object_0)"
+        ]
+      },
+      {
+        "source_row": 1,
+        "instruction": "Look for and pick up any non red cubes and put them in crate.",
+        "canonical": "globally ( and ( until ( scan , not ( any non red cubes ) ) , finally ( any non red cubes ) ) )",
+        "original_reference": "G & U S ! R F R",
+        "ltl": "G(((p4) U (!(p3))) & (F(p3)))",
+        "listed_prefix": [
+          "ALWAYS",
+          "AND",
+          "UNTIL",
+          "reach(object_4)",
+          "NEGATION",
+          "reach(object_3)",
+          "EVENTUALLY",
+          "reach(object_3)"
+        ]
+      },
+      {
+        "source_row": 4,
+        "instruction": "Look for and pick up any non green cubes and put them in crate.",
+        "canonical": "globally ( and ( until ( scan , not ( any non green cubes ) ) , finally ( any non green cubes ) ) )",
+        "original_reference": "G & U S ! C F C",
+        "ltl": "G(((p4) U (!(p2))) & (F(p2)))",
+        "listed_prefix": [
+          "ALWAYS",
+          "AND",
+          "UNTIL",
+          "reach(object_4)",
+          "NEGATION",
+          "reach(object_2)",
+          "EVENTUALLY",
+          "reach(object_2)"
+        ]
+      }
+    ]
+  },
+  "prompts": {
+    "drone-planning": {
+      "mapping": {
+        "blue_room": "p0",
+        "first_floor": "p1",
+        "green_room": "p2",
+        "landmark_1": "p3",
+        "landmark_2": "p4",
+        "landmark_3": "p5",
+        "orange_room": "p6",
+        "purple_room": "p7",
+        "red_room": "p8",
+        "second_floor": "p9",
+        "third_floor": "p10",
+        "yellow_room": "p11"
+      },
+      "object_mapping": {
+        "object_0": "p0",
+        "object_1": "p1",
+        "object_2": "p2",
+        "object_3": "p3",
+        "object_4": "p4",
+        "object_5": "p5",
+        "object_6": "p6",
+        "object_7": "p7",
+        "object_8": "p8",
+        "object_9": "p9",
+        "object_10": "p10",
+        "object_11": "p11"
+      },
+      "glossary": "p0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)",
+      "custom_system": "Translate natural language into JSON {\"ltl\":\"...\"}. Return data only, no Python or Markdown. Use standard LTL over infinite traces, ! & | -> X U F G. Use only the supplied proposition identifiers. Do not invent constraints. Return {\"error\":\"reason\"} for unexpressible intent.\np0: blue room (source symbol blue_room)\np1: first floor (source symbol first_floor)\np2: green room (source symbol green_room)\np3: landmark 1 (source symbol landmark_1)\np4: landmark 2 (source symbol landmark_2)\np5: landmark 3 (source symbol landmark_3)\np6: orange room (source symbol orange_room)\np7: purple room (source symbol purple_room)\np8: red room (source symbol red_room)\np9: second floor (source symbol second_floor)\np10: third floor (source symbol third_floor)\np11: yellow room (source symbol yellow_room)\nThe following examples define this dataset vocabulary and annotation conventions:\nInstruction: go to the blue room, and then the yellow room at last\nOutput: {\"ltl\": \"F((p0) & (F(p11)))\"}\n\nInstruction: go to the second floor at last, and avoid the yellow room\nOutput: {\"ltl\": \"F((p9) & (!(p11)))\"}\n\nInstruction: go to the orange room at last, and always stay in the yellow room\nOutput: {\"ltl\": \"(F(p6)) & (G(p11))\"}\n\nInstruction: go to the first floor at last, and always stay in landmark 3\nOutput: {\"ltl\": \"(F(p1)) & (G(p5))\"}\n\nInstruction: go to landmark 2 at last, and always stay in the red room\nOutput: {\"ltl\": \"(F(p4)) & (G(p8))\"}\n\nInstruction: go to the first floor, and then the yellow room at last\nOutput: {\"ltl\": \"F((p1) & (F(p11)))\"}\n\nInstruction: go to the yellow room at last, and avoid the green room\nOutput: {\"ltl\": \"F((p11) & (!(p2)))\"}\n\nInstruction: go to the red room at last, and avoid the first floor\nOutput: {\"ltl\": \"F((p8) & (!(p1)))\"}\n\nInstruction: avoid go to the red room until go to the yellow room\nOutput: {\"ltl\": \"(!(p8)) U (p11)\"}\n\nInstruction: avoid go to landmark 3 until go to the first floor\nOutput: {\"ltl\": \"(!(p5)) U (p1)\"}\n\nInstruction: go to landmark 2 at last, and avoid the green room\nOutput: {\"ltl\": \"F((p4) & (!(p2)))\"}\n\nInstruction: go to the first floor, and then landmark 3 at last\nOutput: {\"ltl\": \"F((p1) & (F(p5)))\"}\n\nInstruction: go to landmark 1 at last, and always stay in the first floor\nOutput: {\"ltl\": \"(F(p3)) & (G(p1))\"}\n\nInstruction: go to the first floor at last, and avoid the blue room\nOutput: {\"ltl\": \"F((p1) & (!(p0)))\"}\n\nInstruction: go to the first floor at last, and always stay in the yellow room\nOutput: {\"ltl\": \"(F(p1)) & (G(p11))\"}\n\nInstruction: go to the yellow room, and then the first floor at last\nOutput: {\"ltl\": \"F((p11) & (F(p1)))\"}\n\nInstruction: go to landmark 1 at last, and always stay in the purple room\nOutput: {\"ltl\": \"(F(p3)) & (G(p7))\"}\n\nInstruction: go to the blue room at last, and avoid the green room\nOutput: {\"ltl\": \"F((p0) & (!(p2)))\"}\n\nInstruction: go to the orange room at last, and avoid the red room\nOutput: {\"ltl\": \"F((p6) & (!(p8)))\"}\n\nInstruction: go to the third floor at last, and avoid landmark 2\nOutput: {\"ltl\": \"F((p10) & (!(p4)))\"}",
+      "paper_direct_template": "Please help transform natural language statements into linear temporal logic (LTL) descriptions.\n\nThe LTL operators are: NEGATION, IMPLY, AND, EQUAL, UNTIL, ALWAYS, EVENTUALLY, OR.\n\nThe LTL description should follow pre-order expression.\n\nThe available action is: reach(object_x).\n\n\nDomain vocabulary (reach means the truth of the mapped predicate):\nobject_0 = p0: blue room (source symbol blue_room)\nobject_1 = p1: first floor (source symbol first_floor)\nobject_2 = p2: green room (source symbol green_room)\nobject_3 = p3: landmark 1 (source symbol landmark_1)\nobject_4 = p4: landmark 2 (source symbol landmark_2)\nobject_5 = p5: landmark 3 (source symbol landmark_3)\nobject_6 = p6: orange room (source symbol orange_room)\nobject_7 = p7: purple room (source symbol purple_room)\nobject_8 = p8: red room (source symbol red_room)\nobject_9 = p9: second floor (source symbol second_floor)\nobject_10 = p10: third floor (source symbol third_floor)\nobject_11 = p11: yellow room (source symbol yellow_room)\nUse standard LTL over infinite traces.\nDataset-specific examples:\nnatural language: go to the blue room, and then the yellow room at last\nLTL: ['EVENTUALLY', 'AND', 'reach(object_0)', 'EVENTUALLY', 'reach(object_11)']\n\nnatural language: go to the second floor at last, and avoid the yellow room\nLTL: ['EVENTUALLY', 'AND', 'reach(object_9)', 'NEGATION', 'reach(object_11)']\n\nnatural language: go to the orange room at last, and always stay in the yellow room\nLTL: ['AND', 'EVENTUALLY', 'reach(object_6)', 'ALWAYS', 'reach(object_11)']\n\nnatural language: go to the first floor at last, and always stay in landmark 3\nLTL: ['AND', 'EVENTUALLY', 'reach(object_1)', 'ALWAYS', 'reach(object_5)']\n\nnatural language: go to landmark 2 at last, and always stay in the red room\nLTL: ['AND', 'EVENTUALLY', 'reach(object_4)', 'ALWAYS', 'reach(object_8)']\n\nnatural language: go to the first floor, and then the yellow room at last\nLTL: ['EVENTUALLY', 'AND', 'reach(object_1)', 'EVENTUALLY', 'reach(object_11)']\n\nnatural language: go to the yellow room at last, and avoid the green room\nLTL: ['EVENTUALLY', 'AND', 'reach(object_11)', 'NEGATION', 'reach(object_2)']\n\nnatural language: go to the red room at last, and avoid the first floor\nLTL: ['EVENTUALLY', 'AND', 'reach(object_8)', 'NEGATION', 'reach(object_1)']\n\nnatural language: avoid go to the red room until go to the yellow room\nLTL: ['UNTIL', 'NEGATION', 'reach(object_8)', 'reach(object_11)']\n\nnatural language: avoid go to landmark 3 until go to the first floor\nLTL: ['UNTIL', 'NEGATION', 'reach(object_5)', 'reach(object_1)']\n\nnatural language: go to landmark 2 at last, and avoid the green room\nLTL: ['EVENTUALLY', 'AND', 'reach(object_4)', 'NEGATION', 'reach(object_2)']\n\nnatural language: go to the first floor, and then landmark 3 at last\nLTL: ['EVENTUALLY', 'AND', 'reach(object_1)', 'EVENTUALLY', 'reach(object_5)']\n\nnatural language: go to landmark 1 at last, and always stay in the first floor\nLTL: ['AND', 'EVENTUALLY', 'reach(object_3)', 'ALWAYS', 'reach(object_1)']\n\nnatural language: go to the first floor at last, and avoid the blue room\nLTL: ['EVENTUALLY', 'AND', 'reach(object_1)', 'NEGATION', 'reach(object_0)']\n\nnatural language: go to the first floor at last, and always stay in the yellow room\nLTL: ['AND', 'EVENTUALLY', 'reach(object_1)', 'ALWAYS', 'reach(object_11)']\n\nnatural language: go to the yellow room, and then the first floor at last\nLTL: ['EVENTUALLY', 'AND', 'reach(object_11)', 'EVENTUALLY', 'reach(object_1)']\n\nnatural language: go to landmark 1 at last, and always stay in the purple room\nLTL: ['AND', 'EVENTUALLY', 'reach(object_3)', 'ALWAYS', 'reach(object_7)']\n\nnatural language: go to the blue room at last, and avoid the green room\nLTL: ['EVENTUALLY', 'AND', 'reach(object_0)', 'NEGATION', 'reach(object_2)']\n\nnatural language: go to the orange room at last, and avoid the red room\nLTL: ['EVENTUALLY', 'AND', 'reach(object_6)', 'NEGATION', 'reach(object_8)']\n\nnatural language: go to the third floor at last, and avoid landmark 2\nLTL: ['EVENTUALLY', 'AND', 'reach(object_10)', 'NEGATION', 'reach(object_4)']\n\nTransform the following instruction into one flat listed-prefix LTL expression. Output only the expression, not Python, JSON, or prose.\nInstruction: {instruction}\nLTL: "
+    },
+    "clean-up": {
+      "mapping": {
+        "B": "p0",
+        "C": "p1",
+        "R": "p2",
+        "X": "p3",
+        "Y": "p4",
+        "Z": "p5"
+      },
+      "object_mapping": {
+        "object_0": "p0",
+        "object_1": "p1",
+        "object_2": "p2",
+        "object_3": "p3",
+        "object_4": "p4",
+        "object_5": "p5"
+      },
+      "glossary": "p0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)",
+      "custom_system": "Translate natural language into JSON {\"ltl\":\"...\"}. Return data only, no Python or Markdown. Use standard LTL over infinite traces, ! & | -> X U F G. Use only the supplied proposition identifiers. Do not invent constraints. Return {\"error\":\"reason\"} for unexpressible intent.\np0: go to the blue room (source symbol B)\np1: go to the green room (source symbol C)\np2: go to the red room (source symbol R)\np3: go to the blue room with chair (source symbol X)\np4: go to the yellow room (source symbol Y)\np5: go to the green room with chair (source symbol Z)\nThe following examples define this dataset vocabulary and annotation conventions:\nInstruction: go to the yellow room\nOutput: {\"ltl\": \"F(p4)\"}\n\nInstruction: go to the red room or go to the yellow room to finally go to the green room\nOutput: {\"ltl\": \"F(((p2) | (p4)) & (F(p1)))\"}\n\nInstruction: go to the green room or go to the blue room to finally go to the yellow room\nOutput: {\"ltl\": \"F(((p1) | (p0)) & (F(p4)))\"}\n\nInstruction: go to the red room or go to the green room to finally go to the blue room\nOutput: {\"ltl\": \"F(((p2) | (p1)) & (F(p0)))\"}\n\nInstruction: go to the blue room or go to the green room to finally go to the red room\nOutput: {\"ltl\": \"F(((p0) | (p1)) & (F(p2)))\"}\n\nInstruction: go to the red room or go to the blue room to finally go to the yellow room\nOutput: {\"ltl\": \"F(((p2) | (p0)) & (F(p4)))\"}\n\nInstruction: go to the blue room\nOutput: {\"ltl\": \"F(p0)\"}\n\nInstruction: go to the blue room or go to the yellow room to finally go to the green room\nOutput: {\"ltl\": \"F(((p0) | (p4)) & (F(p1)))\"}\n\nInstruction: go to the blue room, and do not ever go to the green room\nOutput: {\"ltl\": \"(F(p0)) & (G(!(p1)))\"}\n\nInstruction: go to the yellow room, and do not ever go to the blue room\nOutput: {\"ltl\": \"(F(p4)) & (G(!(p0)))\"}\n\nInstruction: go to the yellow room first, and then go to the blue room\nOutput: {\"ltl\": \"F((p4) & (F(p0)))\"}\n\nInstruction: go to the green room or go to the red room to finally go to the yellow room\nOutput: {\"ltl\": \"F(((p1) | (p2)) & (F(p4)))\"}",
+      "paper_direct_template": "Please help transform natural language statements into linear temporal logic (LTL) descriptions.\n\nThe LTL operators are: NEGATION, IMPLY, AND, EQUAL, UNTIL, ALWAYS, EVENTUALLY, OR.\n\nThe LTL description should follow pre-order expression.\n\nThe available action is: reach(object_x).\n\n\nDomain vocabulary (reach means the truth of the mapped predicate):\nobject_0 = p0: go to the blue room (source symbol B)\nobject_1 = p1: go to the green room (source symbol C)\nobject_2 = p2: go to the red room (source symbol R)\nobject_3 = p3: go to the blue room with chair (source symbol X)\nobject_4 = p4: go to the yellow room (source symbol Y)\nobject_5 = p5: go to the green room with chair (source symbol Z)\nUse standard LTL over infinite traces.\nDataset-specific examples:\nnatural language: go to the yellow room\nLTL: ['EVENTUALLY', 'reach(object_4)']\n\nnatural language: go to the red room or go to the yellow room to finally go to the green room\nLTL: ['EVENTUALLY', 'AND', 'OR', 'reach(object_2)', 'reach(object_4)', 'EVENTUALLY', 'reach(object_1)']\n\nnatural language: go to the green room or go to the blue room to finally go to the yellow room\nLTL: ['EVENTUALLY', 'AND', 'OR', 'reach(object_1)', 'reach(object_0)', 'EVENTUALLY', 'reach(object_4)']\n\nnatural language: go to the red room or go to the green room to finally go to the blue room\nLTL: ['EVENTUALLY', 'AND', 'OR', 'reach(object_2)', 'reach(object_1)', 'EVENTUALLY', 'reach(object_0)']\n\nnatural language: go to the blue room or go to the green room to finally go to the red room\nLTL: ['EVENTUALLY', 'AND', 'OR', 'reach(object_0)', 'reach(object_1)', 'EVENTUALLY', 'reach(object_2)']\n\nnatural language: go to the red room or go to the blue room to finally go to the yellow room\nLTL: ['EVENTUALLY', 'AND', 'OR', 'reach(object_2)', 'reach(object_0)', 'EVENTUALLY', 'reach(object_4)']\n\nnatural language: go to the blue room\nLTL: ['EVENTUALLY', 'reach(object_0)']\n\nnatural language: go to the blue room or go to the yellow room to finally go to the green room\nLTL: ['EVENTUALLY', 'AND', 'OR', 'reach(object_0)', 'reach(object_4)', 'EVENTUALLY', 'reach(object_1)']\n\nnatural language: go to the blue room, and do not ever go to the green room\nLTL: ['AND', 'EVENTUALLY', 'reach(object_0)', 'ALWAYS', 'NEGATION', 'reach(object_1)']\n\nnatural language: go to the yellow room, and do not ever go to the blue room\nLTL: ['AND', 'EVENTUALLY', 'reach(object_4)', 'ALWAYS', 'NEGATION', 'reach(object_0)']\n\nnatural language: go to the yellow room first, and then go to the blue room\nLTL: ['EVENTUALLY', 'AND', 'reach(object_4)', 'EVENTUALLY', 'reach(object_0)']\n\nnatural language: go to the green room or go to the red room to finally go to the yellow room\nLTL: ['EVENTUALLY', 'AND', 'OR', 'reach(object_1)', 'reach(object_2)', 'EVENTUALLY', 'reach(object_4)']\n\nTransform the following instruction into one flat listed-prefix LTL expression. Output only the expression, not Python, JSON, or prose.\nInstruction: {instruction}\nLTL: "
+    },
+    "pick-and-place": {
+      "mapping": {
+        "A": "p0",
+        "B": "p1",
+        "C": "p2",
+        "R": "p3",
+        "S": "p4",
+        "Y": "p5"
+      },
+      "object_mapping": {
+        "object_0": "p0",
+        "object_1": "p1",
+        "object_2": "p2",
+        "object_3": "p3",
+        "object_4": "p4",
+        "object_5": "p5"
+      },
+      "glossary": "p0: any cubes (source symbol A)\np1: any non blue cubes (source symbol B)\np2: any non green cubes (source symbol C)\np3: any non red cubes (source symbol R)\np4: scan (source symbol S)\np5: any non yellow cubes (source symbol Y)",
+      "custom_system": "Translate natural language into JSON {\"ltl\":\"...\"}. Return data only, no Python or Markdown. Use standard LTL over infinite traces, ! & | -> X U F G. Use only the supplied proposition identifiers. Do not invent constraints. Return {\"error\":\"reason\"} for unexpressible intent.\np0: any cubes (source symbol A)\np1: any non blue cubes (source symbol B)\np2: any non green cubes (source symbol C)\np3: any non red cubes (source symbol R)\np4: scan (source symbol S)\np5: any non yellow cubes (source symbol Y)\nThe following examples define this dataset vocabulary and annotation conventions:\nInstruction: Look for and pick up any non yellow cubes and put them in crate.\nOutput: {\"ltl\": \"G(((p4) U (!(p5))) & (F(p5)))\"}\n\nInstruction: Look for and pick up any non blue cubes and put them in crate.\nOutput: {\"ltl\": \"G(((p4) U (!(p1))) & (F(p1)))\"}\n\nInstruction: Look for and pick up any cubes and put them in crate.\nOutput: {\"ltl\": \"G(((p4) U (!(p0))) & (F(p0)))\"}\n\nInstruction: Look for and pick up any non red cubes and put them in crate.\nOutput: {\"ltl\": \"G(((p4) U (!(p3))) & (F(p3)))\"}\n\nInstruction: Look for and pick up any non green cubes and put them in crate.\nOutput: {\"ltl\": \"G(((p4) U (!(p2))) & (F(p2)))\"}",
+      "paper_direct_template": "Please help transform natural language statements into linear temporal logic (LTL) descriptions.\n\nThe LTL operators are: NEGATION, IMPLY, AND, EQUAL, UNTIL, ALWAYS, EVENTUALLY, OR.\n\nThe LTL description should follow pre-order expression.\n\nThe available action is: reach(object_x).\n\n\nDomain vocabulary (reach means the truth of the mapped predicate):\nobject_0 = p0: any cubes (source symbol A)\nobject_1 = p1: any non blue cubes (source symbol B)\nobject_2 = p2: any non green cubes (source symbol C)\nobject_3 = p3: any non red cubes (source symbol R)\nobject_4 = p4: scan (source symbol S)\nobject_5 = p5: any non yellow cubes (source symbol Y)\nUse standard LTL over infinite traces.\nDataset-specific examples:\nnatural language: Look for and pick up any non yellow cubes and put them in crate.\nLTL: ['ALWAYS', 'AND', 'UNTIL', 'reach(object_4)', 'NEGATION', 'reach(object_5)', 'EVENTUALLY', 'reach(object_5)']\n\nnatural language: Look for and pick up any non blue cubes and put them in crate.\nLTL: ['ALWAYS', 'AND', 'UNTIL', 'reach(object_4)', 'NEGATION', 'reach(object_1)', 'EVENTUALLY', 'reach(object_1)']\n\nnatural language: Look for and pick up any cubes and put them in crate.\nLTL: ['ALWAYS', 'AND', 'UNTIL', 'reach(object_4)', 'NEGATION', 'reach(object_0)', 'EVENTUALLY', 'reach(object_0)']\n\nnatural language: Look for and pick up any non red cubes and put them in crate.\nLTL: ['ALWAYS', 'AND', 'UNTIL', 'reach(object_4)', 'NEGATION', 'reach(object_3)', 'EVENTUALLY', 'reach(object_3)']\n\nnatural language: Look for and pick up any non green cubes and put them in crate.\nLTL: ['ALWAYS', 'AND', 'UNTIL', 'reach(object_4)', 'NEGATION', 'reach(object_2)', 'EVENTUALLY', 'reach(object_2)']\n\nTransform the following instruction into one flat listed-prefix LTL expression. Output only the expression, not Python, JSON, or prose.\nInstruction: {instruction}\nLTL: "
+    }
+  },
+  "items": [
+    {
+      "id": "drone-planning-human-2330",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 2330,
+      "instruction": "go through the orange room before navigating to landmark three .",
+      "original_reference": "F ( orange_room & F ( landmark_3 ) )",
+      "reference": "F((p6) & (F(p5)))"
+    },
+    {
+      "id": "drone-planning-human-429",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 429,
+      "instruction": "go to the purple room and go down to the onest floor .",
+      "original_reference": "F ( purple_room & F ( third_floor ) )",
+      "reference": "F((p7) & (F(p10)))"
+    },
+    {
+      "id": "drone-planning-human-5496",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 5496,
+      "instruction": "go to or through the orange room always avoid going to the orange room through the green room",
+      "original_reference": "~ ( green_room ) U ( orange_room )",
+      "reference": "(!(p2)) U (p6)"
+    },
+    {
+      "id": "drone-planning-human-5314",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 5314,
+      "instruction": "avoid the yellow room until you go to the blue room .",
+      "original_reference": "~ ( yellow_room ) U ( blue_room )",
+      "reference": "(!(p11)) U (p0)"
+    },
+    {
+      "id": "drone-planning-human-6132",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 6132,
+      "instruction": "head to the red room and then head to the second floor .",
+      "original_reference": "F ( red_room & F ( second_floor ) )",
+      "reference": "F((p8) & (F(p9)))"
+    },
+    {
+      "id": "drone-planning-human-1321",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 1321,
+      "instruction": "avoid the purple room until after you 've gone to the red room .",
+      "original_reference": "~ ( purple_room ) U ( red_room )",
+      "reference": "(!(p7)) U (p8)"
+    },
+    {
+      "id": "drone-planning-human-3124",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 3124,
+      "instruction": "avoid the red room until you go to the purple room .",
+      "original_reference": "~ ( red_room ) U ( purple_room )",
+      "reference": "(!(p8)) U (p7)"
+    },
+    {
+      "id": "drone-planning-human-3519",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 3519,
+      "instruction": "always avoid the yellow room to navigate to landmark two .",
+      "original_reference": "F ( landmark_2 & ~ yellow_room )",
+      "reference": "F((p4) & (!(p11)))"
+    },
+    {
+      "id": "drone-planning-human-2487",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 2487,
+      "instruction": "go to second floor and then to landmark one",
+      "original_reference": "F ( second_floor & F ( landmark_1 ) )",
+      "reference": "F((p9) & (F(p3)))"
+    },
+    {
+      "id": "drone-planning-human-5419",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 5419,
+      "instruction": "go to the onest floor through the green room",
+      "original_reference": "F ( green_room & F ( second_floor ) )",
+      "reference": "F((p2) & (F(p9)))"
+    },
+    {
+      "id": "drone-planning-human-399",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 399,
+      "instruction": "go to the purple room and then go to the orange room .",
+      "original_reference": "F ( purple_room & F ( orange_room ) )",
+      "reference": "F((p7) & (F(p6)))"
+    },
+    {
+      "id": "drone-planning-human-2343",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 2343,
+      "instruction": "go to or through the twond floor always avoid going through the orange room",
+      "original_reference": "~ ( orange_room ) U ( third_floor )",
+      "reference": "(!(p6)) U (p10)"
+    },
+    {
+      "id": "drone-planning-human-5472",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 5472,
+      "instruction": "always avoid landmark three and navigate to landmark one .",
+      "original_reference": "F ( landmark_1 & ~ landmark_3 )",
+      "reference": "F((p3) & (!(p5)))"
+    },
+    {
+      "id": "drone-planning-human-3889",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 3889,
+      "instruction": "first go to the blue room and then go to landmark three .",
+      "original_reference": "F ( blue_room & F ( landmark_3 ) )",
+      "reference": "F((p0) & (F(p5)))"
+    },
+    {
+      "id": "drone-planning-human-378",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 378,
+      "instruction": "avoid landmark three until reaching the blue room .",
+      "original_reference": "~ ( landmark_3 ) U ( blue_room )",
+      "reference": "(!(p5)) U (p0)"
+    },
+    {
+      "id": "drone-planning-human-4797",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 4797,
+      "instruction": "go to the green room without touching landmark one .",
+      "original_reference": "F ( green_room & ~ landmark_1 )",
+      "reference": "F((p2) & (!(p3)))"
+    },
+    {
+      "id": "drone-planning-human-1623",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 1623,
+      "instruction": "move to landmark one , but travel to the onest floor first .",
+      "original_reference": "F ( third_floor & F ( landmark_1 ) )",
+      "reference": "F((p10) & (F(p3)))"
+    },
+    {
+      "id": "drone-planning-human-840",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 840,
+      "instruction": "always avoid the yellow room , go to the third floor .",
+      "original_reference": "F ( third_floor & ~ yellow_room )",
+      "reference": "F((p10) & (!(p11)))"
+    },
+    {
+      "id": "drone-planning-human-1397",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 1397,
+      "instruction": "while always avoiding the green room , go to landmark two .",
+      "original_reference": "F ( landmark_2 & ~ green_room )",
+      "reference": "F((p4) & (!(p2)))"
+    },
+    {
+      "id": "drone-planning-human-641",
+      "domain": "drone-planning",
+      "split": "human",
+      "source_row": 641,
+      "instruction": "go to landmark two but do not first pass through landmark three .",
+      "original_reference": "~ ( landmark_3 ) U ( landmark_2 )",
+      "reference": "(!(p5)) U (p4)"
+    },
+    {
+      "id": "drone-planning-synthetic-3651",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 3651,
+      "instruction": "go up to the second floor and always stay in the red room .",
+      "original_reference": "F ( second_floor ) & G ( red_room )",
+      "reference": "(F(p9)) & (G(p8))"
+    },
+    {
+      "id": "drone-planning-synthetic-1328",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 1328,
+      "instruction": "you cannot go to the orange room until you go to the third floor .",
+      "original_reference": "~ ( orange_room ) U ( third_floor )",
+      "reference": "(!(p6)) U (p10)"
+    },
+    {
+      "id": "drone-planning-synthetic-1130",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 1130,
+      "instruction": "start with the orange room  , and finish up in the red room .",
+      "original_reference": "F ( orange_room & F ( red_room ) )",
+      "reference": "F((p6) & (F(p8)))"
+    },
+    {
+      "id": "drone-planning-synthetic-996",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 996,
+      "instruction": "the orange room is your destination .",
+      "original_reference": "F ( orange_room )",
+      "reference": "F(p6)"
+    },
+    {
+      "id": "drone-planning-synthetic-2633",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 2633,
+      "instruction": "the goal is to go to the yellow room last and avoid the purple room .",
+      "original_reference": "F ( yellow_room & ~ purple_room )",
+      "reference": "F((p11) & (!(p7)))"
+    },
+    {
+      "id": "drone-planning-synthetic-231",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 231,
+      "instruction": "go to the blue room  , and then the first floor at last .",
+      "original_reference": "F ( blue_room & F ( first_floor ) )",
+      "reference": "F((p0) & (F(p1)))"
+    },
+    {
+      "id": "drone-planning-synthetic-2299",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 2299,
+      "instruction": "go to the red room and stay on the third floor until further notice .",
+      "original_reference": "F ( red_room ) & G ( third_floor )",
+      "reference": "(F(p8)) & (G(p10))"
+    },
+    {
+      "id": "drone-planning-synthetic-3315",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 3315,
+      "instruction": "do not go to the first floor; proceed to the third floor instead .",
+      "original_reference": "~ ( first_floor ) U ( third_floor )",
+      "reference": "(!(p1)) U (p10)"
+    },
+    {
+      "id": "drone-planning-synthetic-5269",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 5269,
+      "instruction": "go to landmark 2 at last  , and stay away from the second floor .",
+      "original_reference": "F ( landmark_2 & ~ second_floor )",
+      "reference": "F((p4) & (!(p9)))"
+    },
+    {
+      "id": "drone-planning-synthetic-5126",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 5126,
+      "instruction": "go to landmark 2 at last  , and stay always in the red room .",
+      "original_reference": "F ( landmark_2 ) & G ( red_room )",
+      "reference": "(F(p4)) & (G(p8))"
+    },
+    {
+      "id": "drone-planning-synthetic-337",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 337,
+      "instruction": "go to the blue room at last  , and always stay put on the third floor .",
+      "original_reference": "F ( blue_room ) & G ( third_floor )",
+      "reference": "(F(p0)) & (G(p10))"
+    },
+    {
+      "id": "drone-planning-synthetic-1604",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 1604,
+      "instruction": "you may not enter the purple room until you have gone to the orange room .",
+      "original_reference": "~ ( purple_room ) U ( orange_room )",
+      "reference": "(!(p7)) U (p6)"
+    },
+    {
+      "id": "drone-planning-synthetic-962",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 962,
+      "instruction": "heading to the green room at last  , and remember to stay in landmark 3 .",
+      "original_reference": "F ( green_room ) & G ( landmark_3 )",
+      "reference": "(F(p2)) & (G(p5))"
+    },
+    {
+      "id": "drone-planning-synthetic-5349",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 5349,
+      "instruction": "go to landmark 2 at the end  , and avoid landmark 1 .",
+      "original_reference": "F ( landmark_2 & ~ landmark_1 )",
+      "reference": "F((p4) & (!(p3)))"
+    },
+    {
+      "id": "drone-planning-synthetic-4547",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 4547,
+      "instruction": "avoid the orange room and  , at last  , go to landmark 1 .",
+      "original_reference": "F ( landmark_1 & ~ orange_room )",
+      "reference": "F((p3) & (!(p6)))"
+    },
+    {
+      "id": "drone-planning-synthetic-5550",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 5550,
+      "instruction": "make your way to landmark 3  , and then the purple room at the end .",
+      "original_reference": "F ( landmark_3 & F ( purple_room ) )",
+      "reference": "F((p5) & (F(p7)))"
+    },
+    {
+      "id": "drone-planning-synthetic-2593",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 2593,
+      "instruction": "you cannot go to the yellow room until you go to the orange room .",
+      "original_reference": "~ ( yellow_room ) U ( orange_room )",
+      "reference": "(!(p11)) U (p6)"
+    },
+    {
+      "id": "drone-planning-synthetic-3774",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 3774,
+      "instruction": "ascend to the second floor  , and then the third floor .",
+      "original_reference": "F ( second_floor & F ( third_floor ) )",
+      "reference": "F((p9) & (F(p10)))"
+    },
+    {
+      "id": "drone-planning-synthetic-4603",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 4603,
+      "instruction": "do not go to the first landmark until you go to the purple room .",
+      "original_reference": "~ ( landmark_1 ) U ( purple_room )",
+      "reference": "(!(p3)) U (p7)"
+    },
+    {
+      "id": "drone-planning-synthetic-2380",
+      "domain": "drone-planning",
+      "split": "synthetic",
+      "source_row": 2380,
+      "instruction": "first the red room  , then landmark 2 .",
+      "original_reference": "F ( red_room & F ( landmark_2 ) )",
+      "reference": "F((p8) & (F(p4)))"
+    },
+    {
+      "id": "clean-up-human-1652",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 1652,
+      "instruction": "move to the green room",
+      "original_reference": "F C",
+      "reference": "F(p1)"
+    },
+    {
+      "id": "clean-up-human-3056",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 3056,
+      "instruction": "avoiding green navigate to yellow",
+      "original_reference": "& F Y G ! C",
+      "reference": "(F(p4)) & (G(!(p1)))"
+    },
+    {
+      "id": "clean-up-human-2647",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 2647,
+      "instruction": "go to green or yellow room to red room",
+      "original_reference": "F & | C Y F R",
+      "reference": "F(((p1) | (p4)) & (F(p2)))"
+    },
+    {
+      "id": "clean-up-human-939",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 939,
+      "instruction": "move through a blue room and into the red room",
+      "original_reference": "F & B F R",
+      "reference": "F((p0) & (F(p2)))"
+    },
+    {
+      "id": "clean-up-human-1006",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 1006,
+      "instruction": "enter the yellow room through the blue room",
+      "original_reference": "F & B F Y",
+      "reference": "F((p0) & (F(p4)))"
+    },
+    {
+      "id": "clean-up-human-594",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 594,
+      "instruction": "move through the yellow or red room to the green room",
+      "original_reference": "F & | R Y F C",
+      "reference": "F(((p2) | (p4)) & (F(p1)))"
+    },
+    {
+      "id": "clean-up-human-3343",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 3343,
+      "instruction": "go through the yellow or the blue room to get to the green room",
+      "original_reference": "F & | Y B F C",
+      "reference": "F(((p4) | (p0)) & (F(p1)))"
+    },
+    {
+      "id": "clean-up-human-3067",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 3067,
+      "instruction": "enter the room that isnt green then go to the red room",
+      "original_reference": "& F R G ! C",
+      "reference": "(F(p2)) & (G(!(p1)))"
+    },
+    {
+      "id": "clean-up-human-1522",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 1522,
+      "instruction": "move through the yellow room and into the blue room",
+      "original_reference": "F & Y F B",
+      "reference": "F((p4) & (F(p0)))"
+    },
+    {
+      "id": "clean-up-human-80",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 80,
+      "instruction": "move into the green room while being sure to pass through only the blue room",
+      "original_reference": "F & B F C",
+      "reference": "F((p0) & (F(p1)))"
+    },
+    {
+      "id": "clean-up-human-456",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 456,
+      "instruction": "go to the red room and get behind the chair and push it to the blue room",
+      "original_reference": "F & R F X",
+      "reference": "F((p2) & (F(p3)))"
+    },
+    {
+      "id": "clean-up-human-1515",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 1515,
+      "instruction": "move toward the green room then into the red room",
+      "original_reference": "F & C F R",
+      "reference": "F((p1) & (F(p2)))"
+    },
+    {
+      "id": "clean-up-human-1804",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 1804,
+      "instruction": "go into the blue room",
+      "original_reference": "F B",
+      "reference": "F(p0)"
+    },
+    {
+      "id": "clean-up-human-2637",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 2637,
+      "instruction": "move through the green or red rooms and enter the blue room",
+      "original_reference": "F & | C R F B",
+      "reference": "F(((p1) | (p2)) & (F(p0)))"
+    },
+    {
+      "id": "clean-up-human-1384",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 1384,
+      "instruction": "move through green room to the yellow room",
+      "original_reference": "F & C F Y",
+      "reference": "F((p1) & (F(p4)))"
+    },
+    {
+      "id": "clean-up-human-2243",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 2243,
+      "instruction": "move through the green or red room to the blue room",
+      "original_reference": "F & | R C F B",
+      "reference": "F(((p2) | (p1)) & (F(p0)))"
+    },
+    {
+      "id": "clean-up-human-736",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 736,
+      "instruction": "move to pink room pick up yellow thing move to green room",
+      "original_reference": "F & R F Z",
+      "reference": "F((p2) & (F(p5)))"
+    },
+    {
+      "id": "clean-up-human-1073",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 1073,
+      "instruction": "go thru the red box to get to the green box",
+      "original_reference": "F & R F C",
+      "reference": "F((p2) & (F(p1)))"
+    },
+    {
+      "id": "clean-up-human-103",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 103,
+      "instruction": "go through the green room into the blue room",
+      "original_reference": "F & C F B",
+      "reference": "F((p1) & (F(p0)))"
+    },
+    {
+      "id": "clean-up-human-2371",
+      "domain": "clean-up",
+      "split": "human",
+      "source_row": 2371,
+      "instruction": "go to the red room and then to yellow room",
+      "original_reference": "F & R F Y",
+      "reference": "F((p2) & (F(p4)))"
+    },
+    {
+      "id": "clean-up-synthetic-362",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 362,
+      "instruction": "reach the yellow room, and do not go to the red room",
+      "original_reference": "& F Y G ! R",
+      "reference": "(F(p4)) & (G(!(p2)))"
+    },
+    {
+      "id": "clean-up-synthetic-267",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 267,
+      "instruction": "the blue room can be reached by going through either the red room or the green room",
+      "original_reference": "F & | R C F B",
+      "reference": "F(((p2) | (p1)) & (F(p0)))"
+    },
+    {
+      "id": "clean-up-synthetic-253",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 253,
+      "instruction": "go to the red room, and do not ever go to the green room",
+      "original_reference": "& F R G ! C",
+      "reference": "(F(p2)) & (G(!(p1)))"
+    },
+    {
+      "id": "clean-up-synthetic-419",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 419,
+      "instruction": "you can go to the yellow room or the green room, and then finally the red room. ",
+      "original_reference": "F & | Y C F R",
+      "reference": "F(((p4) | (p1)) & (F(p2)))"
+    },
+    {
+      "id": "clean-up-synthetic-514",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 514,
+      "instruction": "you will find the blue room if you go to either the green room or the red room",
+      "original_reference": "F & | C R F B",
+      "reference": "F(((p1) | (p2)) & (F(p0)))"
+    },
+    {
+      "id": "clean-up-synthetic-588",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 588,
+      "instruction": "go to the red room, and once you're there, push the chair that is in the room into the green room. ",
+      "original_reference": "F & R F Z",
+      "reference": "F((p2) & (F(p5)))"
+    },
+    {
+      "id": "clean-up-synthetic-385",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 385,
+      "instruction": "go to the yellow room first, and then go to the green room",
+      "original_reference": "F & Y F C",
+      "reference": "F((p4) & (F(p1)))"
+    },
+    {
+      "id": "clean-up-synthetic-495",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 495,
+      "instruction": "go to the green room, and do not ever go to the red room",
+      "original_reference": "& F C G ! R",
+      "reference": "(F(p1)) & (G(!(p2)))"
+    },
+    {
+      "id": "clean-up-synthetic-398",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 398,
+      "instruction": "enter the yellow room, and avoid the green room at all costs",
+      "original_reference": "& F Y G ! C",
+      "reference": "(F(p4)) & (G(!(p1)))"
+    },
+    {
+      "id": "clean-up-synthetic-446",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 446,
+      "instruction": "go to the green room, and after that go to the blue room",
+      "original_reference": "F & C F B",
+      "reference": "F((p1) & (F(p0)))"
+    },
+    {
+      "id": "clean-up-synthetic-416",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 416,
+      "instruction": "you have the choice of going to either the yellow room or the green room; both will lead you to the blue room. ",
+      "original_reference": "F & | Y C F B",
+      "reference": "F(((p4) | (p1)) & (F(p0)))"
+    },
+    {
+      "id": "clean-up-synthetic-178",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 178,
+      "instruction": "to get to the yellow room, you can go through the red room or the blue room",
+      "original_reference": "F & | R B F Y",
+      "reference": "F(((p2) | (p0)) & (F(p4)))"
+    },
+    {
+      "id": "clean-up-synthetic-33",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 33,
+      "instruction": "go to the blue room or go to the red room to finally go to the yellow room",
+      "original_reference": "F & | B R F Y",
+      "reference": "F(((p0) | (p2)) & (F(p4)))"
+    },
+    {
+      "id": "clean-up-synthetic-79",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 79,
+      "instruction": "to get to the red room, you must first go to the blue room or the yellow room",
+      "original_reference": "F & | B Y F R",
+      "reference": "F(((p0) | (p4)) & (F(p2)))"
+    },
+    {
+      "id": "clean-up-synthetic-7",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 7,
+      "instruction": "journey to the blue room",
+      "original_reference": "F B",
+      "reference": "F(p0)"
+    },
+    {
+      "id": "clean-up-synthetic-334",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 334,
+      "instruction": "you'll end up in the green room if you go to the yellow room or the blue room - it's your choice!",
+      "original_reference": "F & | Y B F C",
+      "reference": "F(((p4) | (p0)) & (F(p1)))"
+    },
+    {
+      "id": "clean-up-synthetic-233",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 233,
+      "instruction": "to reach the green room, you can take the route through the red room or the yellow room. ",
+      "original_reference": "F & | R Y F C",
+      "reference": "F(((p2) | (p4)) & (F(p1)))"
+    },
+    {
+      "id": "clean-up-synthetic-120",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 120,
+      "instruction": "you are free to choose which room to go to, but I strongly suggest the blue room over the green room",
+      "original_reference": "& F B G ! C",
+      "reference": "(F(p0)) & (G(!(p1)))"
+    },
+    {
+      "id": "clean-up-synthetic-28",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 28,
+      "instruction": "the red room is off-limits; please go to the blue room instead",
+      "original_reference": "& F B G ! R",
+      "reference": "(F(p0)) & (G(!(p2)))"
+    },
+    {
+      "id": "clean-up-synthetic-376",
+      "domain": "clean-up",
+      "split": "synthetic",
+      "source_row": 376,
+      "instruction": "to get to the green room, you can either go through the yellow room or the red room",
+      "original_reference": "F & | Y R F C",
+      "reference": "F(((p4) | (p2)) & (F(p1)))"
+    },
+    {
+      "id": "pick-and-place-human-70",
+      "domain": "pick-and-place",
+      "split": "human",
+      "source_row": 70,
+      "instruction": "pick up each color block move to your right and drop them in the black box",
+      "original_reference": "G & U S ! A F A",
+      "reference": "G(((p4) U (!(p0))) & (F(p0)))"
+    },
+    {
+      "id": "pick-and-place-human-363",
+      "domain": "pick-and-place",
+      "split": "human",
+      "source_row": 363,
+      "instruction": "search back and forth looking for blocks if the block is blue do not pick it up if the block is any other color than blue pick it up and deposit it in the crate",
+      "original_reference": "G & U S ! B F B",
+      "reference": "G(((p4) U (!(p1))) & (F(p1)))"
+    },
+    {
+      "id": "pick-and-place-human-530",
+      "domain": "pick-and-place",
+      "split": "human",
+      "source_row": 530,
+      "instruction": "search for cubes picking up all except yellow color cubes and put them in crate",
+      "original_reference": "G & U S ! Y F Y",
+      "reference": "G(((p4) U (!(p5))) & (F(p5)))"
+    },
+    {
+      "id": "pick-and-place-human-237",
+      "domain": "pick-and-place",
+      "split": "human",
+      "source_row": 237,
+      "instruction": "pick up the yellow green and blue blocks and put them in the bin",
+      "original_reference": "G & U S ! R F R",
+      "reference": "G(((p4) U (!(p3))) & (F(p3)))"
+    },
+    {
+      "id": "pick-and-place-human-436",
+      "domain": "pick-and-place",
+      "split": "human",
+      "source_row": 436,
+      "instruction": "please pick up all but the green blocks as you see them",
+      "original_reference": "G & U S ! C F C",
+      "reference": "G(((p4) U (!(p2))) & (F(p2)))"
+    },
+    {
+      "id": "pick-and-place-synthetic-1",
+      "domain": "pick-and-place",
+      "split": "synthetic",
+      "source_row": 1,
+      "instruction": "check the ground for cubes and put them in the crate",
+      "original_reference": "G & U S ! A F A",
+      "reference": "G(((p4) U (!(p0))) & (F(p0)))"
+    },
+    {
+      "id": "pick-and-place-synthetic-13",
+      "domain": "pick-and-place",
+      "split": "synthetic",
+      "source_row": 13,
+      "instruction": "find any non-red cubes and put them in the crate",
+      "original_reference": "G & U S ! R F R",
+      "reference": "G(((p4) U (!(p3))) & (F(p3)))"
+    },
+    {
+      "id": "pick-and-place-synthetic-47",
+      "domain": "pick-and-place",
+      "split": "synthetic",
+      "source_row": 47,
+      "instruction": "retrieve any non-green cubes and put them in the crate",
+      "original_reference": "G & U S ! C F C",
+      "reference": "G(((p4) U (!(p2))) & (F(p2)))"
+    },
+    {
+      "id": "pick-and-place-synthetic-41",
+      "domain": "pick-and-place",
+      "split": "synthetic",
+      "source_row": 41,
+      "instruction": "find any non yellow cubes and put them in crate",
+      "original_reference": "G & U S ! Y F Y",
+      "reference": "G(((p4) U (!(p5))) & (F(p5)))"
+    },
+    {
+      "id": "pick-and-place-synthetic-30",
+      "domain": "pick-and-place",
+      "split": "synthetic",
+      "source_row": 30,
+      "instruction": "take any cubes that are not blue and put them in the crate",
+      "original_reference": "G & U S ! B F B",
+      "reference": "G(((p4) U (!(p1))) & (F(p1)))"
+    }
+  ],
+  "model": "openai/gpt-4o-2024-11-20",
+  "source_hashes": {
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\gold-datasets-1117-v1\\drone-planning.jsonl": "2021dbae434adeb703d0ff48de3f9228c43b70421b9c97688e15d2d8c22588c9",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\pan-prompt-source-1118-v1\\drone-planning-synthetic.jsonl": "76f423188eb80e5ba5885a1299c2eb6f7333ceb9ab3e7db1cb3e807262ba019e",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\pan-prompt-source-1118-v1\\drone-planning-canonical.json": "1c7e9e8dfd6b52095d5fcf0c1d7a9351549b98fd24a8c637a3ccf1a181e1c670",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\pan-prompt-source-1118-v1\\drone-planning.jsonl": "f5a2cc407c3b5c9d67829ce012360b171147d692edf5f64accf6002ffe9db125",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\gold-datasets-1117-v1\\clean-up.jsonl": "d865ee0706e420cc35295a9c237e2ea3eceb0e0f87c7b1739013dd9448c73de1",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\pan-prompt-source-1118-v1\\clean-up-synthetic.jsonl": "b76a316c0d48cb2805d9951313255361953d7d0ca650ddb1496b72ef8c223a97",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\pan-prompt-source-1118-v1\\clean-up-canonical.json": "7554f76c648d84596c8a77458bd615550be66d0903143146a8497797205315f4",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\pan-prompt-source-1118-v1\\clean-up.jsonl": "e45f3476cc3c731fae04bb82ae8496ba1bb9c5b88eeff9e28307fc58372c012a",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\gold-datasets-1117-v1\\pick-and-place.jsonl": "fe1a0d48d87f6a65c82b7645e8d3dc2709f0b19adf16379eb7df066e1ca4b8a8",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\pan-prompt-source-1118-v1\\pick-and-place-synthetic.jsonl": "51581e477e2f2648f8bea7d66bece5e08a4d69a17a8bbc6b879e39fd725528a9",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\pan-prompt-source-1118-v1\\pick-and-place-canonical.json": "b1363d85f461329a60fc7199493899280d5d3b514c88283470a8423504021364",
+    "C:\\Users\\ymasr\\Documents\\Codex\\2026-09-18\\build-an-end-to-end-proof\\outputs\\yahya-ltl-benchmark\\paper_benchmark\\runs\\pan-prompt-source-1118-v1\\pick-and-place.jsonl": "fff7cee728f6db130cb08340071e38939f55b1c8ca7e8b0c34faecb18a597347"
+  },
+  "exact_authors_sample": false,
+  "independently_reviewed": false,
+  "note": "Examples are unchanged Pan train_seed utterances paired via Pan canonical references. Exact LTLCodeGen paper example identities are unavailable. Both methods share these examples. Prompt/test instruction overlap is excluded; formula-family overlap is intentional and recorded."
+}
