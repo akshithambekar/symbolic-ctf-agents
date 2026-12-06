@@ -90,6 +90,10 @@ def main():
             training.add_argument("--team-size", type=int, choices=(1, 2, 3), default=3)
             training.add_argument("--episodes", type=positive_int)
             training.add_argument(
+                "--training-distribution", type=Path,
+                help="Sample opponents and starts each episode from a JSON distribution",
+            )
+            training.add_argument(
                 "--scenario", choices=("standard", "wide", "narrow"), default="standard"
             )
             training.add_argument("--shield", action="store_true")

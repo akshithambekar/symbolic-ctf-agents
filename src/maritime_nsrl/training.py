@@ -184,4 +184,5 @@ def launch_training(args):
                           steps=args.steps, seed=args.seed, role_constraint=args.role_constraint,
                           reward_shaping=not args.no_reward_shaping,
                           temporal_state=not args.no_temporal_state,
-                          config_overrides=safety_options or None, **options)
+                          config_overrides=safety_options or None,
+                          training_distribution=args.training_distribution, **options)

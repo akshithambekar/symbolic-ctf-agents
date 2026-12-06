@@ -19,7 +19,7 @@ from .team_env import TeamArena, ArenaConfig, SharedTeamVecEnv
 from .temporal import compile_ltlf
 from .checkpoint_registry import verify_checkpoint
 from .evaluation_metrics import summarize_evaluation_rows
-from .scenarios import select_manifest_cases
+from .scenarios import scenario_seed_bounds, select_manifest_cases
 from .safety_reward import SafetyRewardConfig
 
 
@@ -467,9 +467,25 @@ def train_team(
     eval_interval=10000,
     eval_episodes=5,
     eval_seed=10000,
+    training_distribution=None,
 ):
     """Train one shared PPO policy across a correlated team of blue agents."""
     from .specifications import read_artifact, compose, ROLE_CONSTRAINTS
+
+    distribution = None
+    distribution_metadata = None
+    if training_distribution is not None:
+        from .training_scenarios import load_training_distribution
+
+        if scenario != "standard" or role_constraint:
+            raise ValueError("Mixed training requires the standard arena and a shared policy")
+        low, high = scenario_seed_bounds("held_out")
+        if telemetry and not 0 <= eval_seed <= high - low - eval_episodes:
+            raise ValueError("Evaluation seeds must fit in the held-out seed range")
+        eval_seed += low
+        distribution = load_training_distribution(training_distribution)
+        distribution_metadata = distribution.metadata()
+        reward_shaping = temporal_state = False
 
     spec_data = read_artifact(spec_path)
     if role_constraint:
@@ -490,12 +506,16 @@ def train_team(
         reward_shaping=reward_shaping,
         temporal_state=temporal_state,
     )
+    if distribution is not None:
+        values["observation_state_count"] = 0
     overlap = set(values) & set(config_overrides or {})
     if overlap:
         raise ValueError(f"Config overrides duplicate fixed training fields: {sorted(overlap)}")
     if resume:
         resume = Path(resume)
         previous = json.loads((resume.parent / "config.json").read_text(encoding="utf-8"))
+        if previous.get("training_distribution") != distribution_metadata:
+            raise ValueError("Resume requires the original training distribution and checkpoint hashes")
         previous_spec = read_artifact(resume.parent / "specification.json")
         if previous.get("mode") != "team" or previous.get("formula") != previous_spec["ltl"]:
             raise ValueError("Resume checkpoint has invalid team specification provenance")
@@ -519,11 +539,24 @@ def train_team(
         config = ArenaConfig(**{**asdict(previous_config), "opponent": opponent})
     else:
         config = ArenaConfig(**values, **(config_overrides or {}))
+    if distribution is not None and (
+        config.probe_action or config.role_actions or config.defender_distance_feature
+    ):
+        raise ValueError("Mixed training requires standard waypoint actions and observations")
     if episodes is not None:
         steps = max(steps, int(np.ceil(episodes * team_size * horizon / (0.1 * config.repeat))))
     output = Path(output)
-    output.mkdir(parents=True, exist_ok=False)
-    arena = TeamArena(config)
+    if output.exists():
+        raise FileExistsError(output)
+    frozen_opponents = {}
+    if distribution is not None:
+        from .frozen_opponent import load_frozen_opponent
+
+        frozen_opponents = {
+            entry.id: load_frozen_opponent(entry.checkpoint, team_size=team_size)
+            for entry in distribution.opponents if entry.checkpoint is not None
+        }
+    arena = TeamArena(config, training_distribution=distribution, frozen_opponents=frozen_opponents)
     vec = SharedTeamVecEnv(arena)
     torch.set_num_threads(1)
     try:
@@ -545,11 +578,13 @@ def train_team(
                 device="cpu",
                 verbose=0,
             )
+        output.mkdir(parents=True, exist_ok=False)
     except Exception:
         vec.close()
         raise
     model.set_logger(configure(str(output), ["csv"]))
-    callbacks = [EpisodeLog(output / "training_episode_metrics.jsonl", episodes)]
+    episode_log = EpisodeLog(output / "training_episode_metrics.jsonl", episodes)
+    callbacks = [episode_log]
     writer = None
     if telemetry:
         from torch.utils.tensorboard import SummaryWriter
@@ -571,6 +606,7 @@ def train_team(
             "steps": steps,
             "reward_shaping": reward_shaping,
             "temporal_state": temporal_state,
+            "training_distribution": distribution_metadata,
             "collision_penalty": config.collision_penalty,
             "boundary_penalty": config.boundary_penalty,
             "seed": seed,
@@ -621,9 +657,7 @@ def train_team(
                 "actual_agent_transitions": model.num_timesteps - start_timesteps,
                 "cumulative_agent_transitions": model.num_timesteps,
                 "actual_joint_decisions": (model.num_timesteps - start_timesteps) // team_size,
-                "completed_episodes": sum(
-                    1 for _ in (output / "training_episode_metrics.jsonl").open()
-                ),
+                "completed_episodes": episode_log.episodes,
             },
         )
     finally:

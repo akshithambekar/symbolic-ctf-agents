@@ -139,6 +139,51 @@ constraints are not enforced by the bounds gate.
 Team continuation retains the saved arena settings and PPO state, and starts new
 environments and logs. Resume a team checkpoint with `train-team`.
 
+### Train across opponents and starting positions
+
+Save this distribution as `runs/training-distribution.json`. The trainer samples
+an opponent and a start mode at the beginning of each episode. Higher weights
+make an entry more likely to be sampled.
+
+```json
+{
+  "opponents": [
+    {"id": "static", "scripted": "static", "weight": 1},
+    {"id": "patrol", "scripted": "patrol", "weight": 1},
+    {"id": "chase", "scripted": "chase", "weight": 1},
+    {"id": "first-policy", "checkpoint": "team-baseline/policy.zip", "weight": 2}
+  ],
+  "start_modes": {"standard": 1, "varied": 2}
+}
+```
+
+Use the scripted entries to bootstrap a pool. To add a learned opponent, use a
+trusted team checkpoint with the same team size, standard waypoint actions, and
+temporal-state observations disabled. Keep its saved configuration beside it.
+Relative checkpoint paths start at the distribution file's directory.
+For 1v1 training, you can also use an unguided seven-action checkpoint such as
+`runs/ppo-nov/training/policy.zip`.
+
+```bash
+uv run --locked mctf train-team --spec runs/capture.json \
+  --training-distribution runs/training-distribution.json \
+  --output runs/team-mixed --team-size 3 --seed 101
+```
+
+This mode uses the standard 160 × 80 m research arena and a shared policy with
+game-state observations. The mission specification supplies the monitor for
+reporting. The policy trains on the capture reward and any configured physical
+safety penalties. The `varied` mode changes legal starting positions and
+headings. The `--opponent` flag selects the scripted opponent for periodic
+TensorBoard evaluation.
+
+Find the sampled opponent, start mode, and seeds in
+`training_episode_metrics.jsonl`. The run's `config.json` records the weights,
+checkpoint paths, and hashes of the policies and their configuration files.
+To continue a mixed run, pass the same
+distribution with `--resume`. The new run starts its episode sequence from its
+own `--seed`.
+
 ## Inspect behavior
 
 ```bash
