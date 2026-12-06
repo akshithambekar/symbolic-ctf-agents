@@ -7,7 +7,7 @@ nesting are supported. A compilation resource limit is an error, never 'unsat'.
 from collections import deque
 from dataclasses import dataclass
 from functools import lru_cache
-from .logic import AP, PARSER, atoms
+from .logic import AP, PARSER, atoms, conjuncts, propositional
 
 TRUE, FALSE, NONEMPTY = ("true",), ("false",), ("nonempty",)
 
@@ -178,6 +178,32 @@ def compile_ltlf(formula, max_states=256):
     return Automaton(
         formula, names, tuple(states), tuple(transitions), accepting, frozenset(live), witness
     )
+
+
+def compile_safety_ltlf(formula, max_states=256, allowed_propositions=None):
+    """Compile only a conjunction of globally enforced propositional rules.
+
+    Eventualities belong in the runtime monitor, where a finite horizon gives
+    them meaning. A one-step shield has no deadline model and must not use an
+    eventuality as a reason to substitute actions.
+    """
+    try:
+        tree = PARSER.parse(formula)
+        names = atoms(tree)
+    except Exception as exc:
+        raise ValueError(f"Cannot parse safety formula: {exc}") from exc
+    if names - AP:
+        raise ValueError(f"Unknown propositions: {sorted(names - AP)}")
+    if allowed_propositions is not None:
+        unsupported = names - set(allowed_propositions)
+        if unsupported:
+            raise ValueError(f"Safety formula uses ungrounded propositions: {sorted(unsupported)}")
+    clauses = conjuncts(tree)
+    if not clauses or any(
+        clause[0] != "G" or not propositional(clause[1]) for clause in clauses
+    ):
+        raise ValueError("Shield formula must contain only G(boolean) safety constraints")
+    return compile_ltlf(formula, max_states=max_states)
 
 
 class TemporalMonitor:

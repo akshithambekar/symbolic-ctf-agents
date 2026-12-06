@@ -60,9 +60,12 @@ The mission values are zero when temporal guidance is disabled.
 
 The team wrapper provides eight values per boat, followed by elapsed time, the
 identity of the controlled boat taking this turn, whether the team has ever
-carried the flag, and a one-hot encoding of the mission automaton state. For a
-team of size `N` and an automaton with `S` states, the observation has
-`16N + 3 + S` values. The optional defender-distance feature adds one value.
+carried the flag, and (when enabled) a one-hot encoding of the mission automaton
+state. For a team of size `N` and an observation automaton width of `S`, the
+observation has `16N + 3 + S` values. The optional defender-distance feature
+adds one value. Runtime evaluation can pin `S` to a frozen checkpoint's original
+width while monitoring a different formula; runtime formula changes do not
+update policy weights.
 
 Positions, speed, cooldown, and time are scaled before use. Values are stored as
 `float32` and clipped to `[-2, 2]`. Team observations put the acting boat first,

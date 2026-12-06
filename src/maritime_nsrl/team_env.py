@@ -8,7 +8,7 @@ from gymnasium import spaces
 from pyquaticus import pyquaticus_v0
 from stable_baselines3.common.vec_env import VecEnv
 from .opponents import steer
-from .temporal import compile_ltlf, TemporalMonitor
+from .temporal import compile_ltlf, compile_safety_ltlf, TemporalMonitor
 from .shield import PredictiveShield
 from .safety_reward import SafetyRewardConfig
 
@@ -23,6 +23,10 @@ class ArenaConfig:
     guided: bool = True
     reward_shaping: bool = True
     temporal_state: bool = True
+    # Old checkpoints used one feature per state in their training automaton.
+    # Evaluation can pin this width to the checkpoint while monitoring a new
+    # runtime formula, keeping the frozen policy input shape unchanged.
+    observation_state_count: int | None = None
     shield: bool = False
     shield_formula: str = "G(in_bounds)"
     formula: str = DEFAULT_FORMULA
@@ -97,6 +101,29 @@ class TeamArena:
         self.n = config.team_size
         self.size = np.array(SCENARIOS[config.scenario])
         self.automaton = compile_ltlf(config.formula)
+        grounded = {
+            "in_bounds", "tagged", "has_flag", "captured", "home",
+            "opponent_push", "teammate_safe",
+        }
+        if self.n >= 2:
+            grounded.update({"defender_behind_center", "attacker_forward"})
+        if self.n == 1:
+            grounded.update({"probe_upper", "pursuit_committed", "withdrawn", "attack_lower"})
+        unsupported = set(self.automaton.propositions) - grounded
+        if unsupported:
+            raise ValueError(f"Team formula uses ungrounded propositions: {sorted(unsupported)}")
+        # The simulator gate is for physical boundary-safety invariants, not
+        # for choosing competitive tactics. Validate before allocating the game.
+        self.shield_propositions = {"in_bounds"}
+        if config.shield:
+            compile_safety_ltlf(config.shield_formula, allowed_propositions=self.shield_propositions)
+        self.observation_state_count = (
+            len(self.automaton.states)
+            if config.observation_state_count is None
+            else int(config.observation_state_count)
+        )
+        if self.observation_state_count < 0:
+            raise ValueError("Observation state count cannot be negative")
         if "probe_upper" in self.automaton.propositions and self.n != 1:
             raise ValueError("Probe-lure-switch requires a 1v1 arena")
         if config.curriculum_phase not in range(7):
@@ -147,7 +174,7 @@ class TeamArena:
         self.observation_space = spaces.Box(
             -2.0,
             2.0,
-            shape=(16 * self.n + 3 + len(self.automaton.states) + extra_features,),
+            shape=(16 * self.n + 3 + self.observation_state_count + extra_features,),
             dtype=np.float32,
         )
         self.finished = True
@@ -261,7 +288,10 @@ class TeamArena:
             )
         self.monitor = TemporalMonitor(self.automaton)
         self.monitor.update(self.labels())
-        self.gate = PredictiveShield(config.shield_formula) if config.shield else None
+        self.gate = (
+            PredictiveShield(config.shield_formula, allowed_propositions=self.shield_propositions)
+            if config.shield else None
+        )
         if self.gate:
             self.gate.initialize(self.labels())
         self.patrol_phase = [i % 2 for i in range(team_size)]
@@ -352,9 +382,12 @@ class TeamArena:
                 state["agent_tagging_cooldown"] / self.game.tagging_cooldown,
             ]
         )
-        temporal_state = np.zeros(len(self.automaton.states))
-        if self.config.guided and self.config.temporal_state:
-            temporal_state[self.monitor.state] = 1.0
+        temporal_state = np.zeros(self.observation_state_count)
+        if self.config.guided and self.config.temporal_state and self.observation_state_count:
+            # The runtime automaton may have a different number of states from
+            # the formula used when a frozen checkpoint was trained.
+            if self.monitor.state < self.observation_state_count:
+                temporal_state[self.monitor.state] = 1.0
         observations = []
         for i in range(team_size):
             order = (
