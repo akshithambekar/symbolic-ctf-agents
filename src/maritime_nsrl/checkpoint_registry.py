@@ -110,7 +110,7 @@ def verify_checkpoint(
         raise ValueError("Checkpoint artifact resolves outside the manifest directory")
     if not artifact.is_file():
         raise ValueError(f"Checkpoint artifact does not exist: {artifact}")
-    digest = _sha256_file(artifact)
+    digest = checkpoint_sha256(artifact)
     if digest != manifest.sha256:
         raise ValueError("Checkpoint SHA-256 does not match its manifest")
     if expected_input_shape is not None and tuple(expected_input_shape) != manifest.input_shape:
@@ -230,7 +230,7 @@ def _nonempty_string(value: Any, name: str) -> str:
     return value
 
 
-def _sha256_file(path: Path) -> str:
+def checkpoint_sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(1024 * 1024), b""):

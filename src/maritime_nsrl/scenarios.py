@@ -122,7 +122,7 @@ def validate_benchmark_config(
     return values
 
 
-def _seed_bounds(split: str) -> tuple[int, int]:
+def scenario_seed_bounds(split: str) -> tuple[int, int]:
     if split == "development":
         return 0, _SEED_MIDPOINT
     if split == "held_out":
@@ -164,7 +164,7 @@ def create_scenario_manifest(
         raise ValueError("count must be a positive integer")
     if not isinstance(suite_id, str) or not suite_id.strip():
         raise ValueError("suite_id must be a nonempty string")
-    low, high = _seed_bounds(split)
+    low, high = scenario_seed_bounds(split)
     if count > high - low:
         raise ValueError("count exceeds the number of unique seeds available for this split")
     config = validate_benchmark_config(arena_config)
@@ -244,7 +244,7 @@ def validate_scenario_manifest(manifest: Mapping[str, Any]) -> None:
         raise ValueError("Unsupported scenario manifest schema_version")
     if not isinstance(manifest["suite_id"], str) or not manifest["suite_id"].strip():
         raise ValueError("Manifest suite_id must be nonempty")
-    low, high = _seed_bounds(manifest["split"])
+    low, high = scenario_seed_bounds(manifest["split"])
     if not isinstance(manifest["root_seed"], int) or isinstance(manifest["root_seed"], bool):
         raise ValueError("Manifest root_seed must be an integer")
     if not 0 <= manifest["root_seed"] < _SEED_LIMIT:
