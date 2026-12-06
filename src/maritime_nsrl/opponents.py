@@ -3,6 +3,11 @@
 import numpy as np
 
 
+SINGLE_AGENT_WAYPOINTS = (
+    (140, 40), (20, 40), (85, 18), (85, 62), (120, 18), (120, 62), None,
+)
+
+
 def steer(env, index, target, speed_fraction=1.0):
     if target is None:
         return np.array([0.0, 0.0], dtype=np.float32)

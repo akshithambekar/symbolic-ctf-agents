@@ -6,9 +6,32 @@ import gymnasium as gym
 import numpy as np
 from pyquaticus import pyquaticus_v0
 from .guidance import Guidance, labels_from_state
-from .opponents import Opponent, steer
+from .opponents import Opponent, SINGLE_AGENT_WAYPOINTS, steer
 from .logic import atoms
 from .safety_reward import SafetyRewardConfig
+
+
+def single_agent_observation(game, horizon, stage=0.0, violated=False, *, team=0):
+    """Build the original 19-value 1v1 policy input for either side."""
+    state = game.state
+    order = [team, 1 - team]
+    positions = state["agent_position"][order] / game.env_size
+    headings = state["agent_heading"][order]
+    if team == 1:
+        positions[:, 0] = 1.0 - positions[:, 0]
+        headings = -headings
+    radians = np.radians(headings)
+    values = np.concatenate([
+        positions.reshape(-1),
+        np.sin(radians),
+        np.cos(radians),
+        state["agent_speed"][order] / np.asarray(game.max_speeds)[order],
+        state["agent_has_flag"][order],
+        state["agent_is_tagged"][order],
+        state["agent_tagging_cooldown"][order] / game.tagging_cooldown,
+        [game.current_time / horizon, stage, float(violated)],
+    ])
+    return np.clip(values, -2, 2).astype(np.float32)
 
 
 class MaritimeEnv(gym.Env):
@@ -72,35 +95,19 @@ class MaritimeEnv(gym.Env):
             if hasattr(v, "_pid_controllers")
         }
         # Identical motor primitives for baseline and guided PPO; no goal-based selection.
-        self.waypoints = [
-            np.array(p) for p in [(140, 40), (20, 40), (85, 18), (85, 62), (120, 18), (120, 62)]
-        ] + [None]
+        self.waypoints = [None if point is None else np.array(point) for point in SINGLE_AGENT_WAYPOINTS]
         self.action_space = gym.spaces.Discrete(len(self.waypoints))
         self.observation_space = gym.spaces.Box(-2.0, 2.0, shape=(19,), dtype=np.float32)
         self.finished = True
 
     def observation(self):
-        state = self.game.state
-        positions = (state["agent_position"] / self.game.env_size).reshape(-1)
-        headings = np.radians(state["agent_heading"])
         monitor = self.guidance.monitor
-        values = np.concatenate(
-            [
-                positions,
-                np.sin(headings),
-                np.cos(headings),
-                state["agent_speed"] / np.asarray(self.game.max_speeds),
-                state["agent_has_flag"],
-                state["agent_is_tagged"],
-                state["agent_tagging_cooldown"] / self.game.tagging_cooldown,
-                [
-                    self.game.current_time / self.horizon,
-                    monitor.stage / max(len(self.spec.goals), 1) if self.guided else 0.0,
-                    float(monitor.violated) if self.guided else 0.0,
-                ],
-            ]
+        return single_agent_observation(
+            self.game,
+            self.horizon,
+            stage=monitor.stage / max(len(self.spec.goals), 1) if self.guided else 0.0,
+            violated=self.guided and monitor.violated,
         )
-        return np.clip(values, -2, 2).astype(np.float32)
 
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)

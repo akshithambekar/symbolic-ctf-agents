@@ -65,15 +65,26 @@ class ArenaConfig:
 
 
 class TeamArena:
-    """Every blue agent takes a learned action; red agents are scripted opponents.
+    """Every blue agent takes a learned action against a red simulator opponent.
 
     Team LTL grounding: in_bounds=all blue in bounds, tagged=any blue tagged,
     has_flag=any blue carrier, captured=blue score event, home=any blue at home.
     """
 
-    def __init__(self, config=None):
+    def __init__(self, config=None, *, training_distribution=None, frozen_opponents=None):
         self.config = config or ArenaConfig()
         config = self.config
+        self.training_distribution = training_distribution
+        self.frozen_opponents = dict(frozen_opponents or {})
+        if training_distribution is not None:
+            if config.scenario != "standard" or config.start_mode != "standard":
+                raise ValueError("A training distribution requires the standard arena and base start")
+            expected = {
+                opponent.id for opponent in training_distribution.opponents
+                if opponent.checkpoint is not None
+            }
+            if set(self.frozen_opponents) != expected:
+                raise ValueError("Frozen controllers must match the training distribution checkpoints")
         self.safety_reward_config = SafetyRewardConfig(
             collision_penalty=config.collision_penalty,
             boundary_penalty=config.boundary_penalty,
@@ -135,6 +146,7 @@ class TeamArena:
         if config.probe_milestone_reward and "probe_upper" not in self.automaton.propositions:
             raise ValueError("Milestone rewards require the probe-lure mission")
         self.rng = np.random.default_rng()
+        self.distribution_rng = np.random.default_rng()
         with warnings.catch_warnings():
             warnings.filterwarnings(
                 "ignore", message="divide by zero encountered in divide", category=RuntimeWarning
@@ -213,17 +225,32 @@ class TeamArena:
         return result
 
     def reset(self, seed=None):
-        if seed is not None:
+        self.episode = None
+        self.active_opponent = self.config.opponent
+        self.frozen_opponent = None
+        if self.training_distribution is not None:
+            if seed is not None:
+                self.distribution_rng = np.random.default_rng(seed)
+            self.episode = self.training_distribution.sample(self.distribution_rng)
+            self.active_opponent = self.episode.opponent.scripted
+            self.frozen_opponent = self.frozen_opponents.get(self.episode.opponent.id)
+            self.rng = np.random.default_rng(self.episode.seed)
+        elif seed is not None:
             self.rng = np.random.default_rng(seed)
         width, height = self.size
         config, team_size = self.config, self.n
+        start_mode = self.episode.start_mode if self.episode is not None else config.start_mode
         ys = (
             np.linspace(0.3 * height, 0.7 * height, team_size)
             if team_size > 1
             else np.array([height / 2])
         )
         if config.random_starts:
-            ys += self.rng.uniform(-0.12 * height, 0.12 * height, team_size)
+            sampled_ys = ys + self.rng.uniform(-0.12 * height, 0.12 * height, team_size)
+            radii = np.asarray(self.game.agent_radius[:team_size])
+            separation = np.abs(np.subtract.outer(sampled_ys, sampled_ys))
+            if not np.any(np.triu(separation <= np.add.outer(radii, radii), k=1)):
+                ys = sampled_ys
         red_ys = (
             np.linspace(0.2 * height, 0.8 * height, team_size)
             if team_size > 1
@@ -234,9 +261,22 @@ class TeamArena:
         positions = [[0.22 * width, y] for y in ys] + [[0.75 * width, y] for y in red_ys]
         headings = [90.0] * team_size + [180.0] * team_size
         speeds = [0.0] * (2 * team_size)
-        if config.start_mode != "standard":
-            if config.start_mode in {"boundary_lower", "boundary_upper"}:
-                lower = config.start_mode == "boundary_lower"
+        if start_mode == "varied":
+            # Separate lanes keep the starting boats clear of each other and the flags.
+            lanes = np.linspace(0.2, 0.8, team_size) if team_size > 1 else np.array([0.5])
+            ys = height * (np.tile(lanes, 2) + self.rng.uniform(-0.04, 0.04, 2 * team_size))
+            xs = width * np.concatenate((
+                self.rng.uniform(0.18, 0.29, team_size),
+                self.rng.uniform(0.71, 0.82, team_size),
+            ))
+            positions = np.column_stack((xs, ys)).tolist()
+            headings = [
+                *self.rng.uniform(30, 150, team_size),
+                *self.rng.uniform(-150, -30, team_size),
+            ]
+        elif start_mode != "standard":
+            if start_mode in {"boundary_lower", "boundary_upper"}:
+                lower = start_mode == "boundary_lower"
                 positions[:team_size] = [
                     [
                         0.22 * width + 5 * i,
@@ -248,16 +288,16 @@ class TeamArena:
                 ]
                 headings[:team_size] = [180.0 if lower else 0.0] * team_size
                 speeds[:team_size] = [config.boundary_start_speed] * team_size
-            elif config.start_mode in {"near_flag", "carry"}:
+            elif start_mode in {"near_flag", "carry"}:
                 # Controlled late-approach and return-leg starts for feasibility screens.
                 jitter = self.rng.uniform(-0.025 * height, 0.025 * height)
-                x_fraction = 0.87 if config.start_mode == "near_flag" else 0.62
+                x_fraction = 0.87 if start_mode == "near_flag" else 0.62
                 positions[0] = [
                     x_fraction * width,
                     np.clip(0.84 * height + jitter, 5, height - 5),
                 ]
                 headings[0] = 90.0
-                if config.start_mode == "carry":
+                if start_mode == "carry":
                     positions[team_size] = [
                         0.82 * width,
                         np.clip(0.68 * height - jitter, 5, height - 5),
@@ -274,16 +314,17 @@ class TeamArena:
             "agent_heading": headings,
             "agent_speed": speeds,
         }
-        if config.start_mode == "carry":
+        if start_mode == "carry":
             init_dict["agent_has_flag"] = np.array(
                 [True] + [False] * (2 * team_size - 1), dtype=bool
             )
+        self.simulator_seed = int(self.rng.integers(0, 2**31 - 1))
         with warnings.catch_warnings():
             warnings.filterwarnings(
                 "ignore", message="divide by zero encountered in divide", category=RuntimeWarning
             )
             self.game.reset(
-                seed=int(self.rng.integers(0, 2**31 - 1)),
+                seed=self.simulator_seed,
                 options={"init_dict": init_dict},
             )
         self.monitor = TemporalMonitor(self.automaton)
@@ -369,47 +410,77 @@ class TeamArena:
         )
 
     def observe(self):
+        return self.observe_for_team(0)
+
+    def observe_for_team(self, team, *, horizon=None, temporal_state_count=None):
+        """Build the shared-policy observation in either team's canonical frame.
+
+        Team 1 is reflected across the field's vertical centerline so that its
+        own flag, teammates, and opponents occupy the same feature slots as blue.
+        """
+        if team not in (0, 1):
+            raise ValueError("team must be 0 (blue) or 1 (red)")
         state, team_size = self.game.state, self.n
-        hdg = np.radians(state["agent_heading"])
+        own = np.arange(team * team_size, (team + 1) * team_size)
+        enemy = np.arange((1 - team) * team_size, (2 - team) * team_size)
+        order = np.concatenate([own, enemy])
+        positions = state["agent_position"][order].copy()
+        headings = state["agent_heading"][order].copy()
+        if team:
+            positions[:, 0] = self.size[0] - positions[:, 0]
+            headings = (-headings) % 360.0
+        hdg = np.radians(headings)
         entities = np.column_stack(
             [
-                state["agent_position"] / self.size,
+                positions / self.size,
                 np.sin(hdg),
                 np.cos(hdg),
-                state["agent_speed"] / np.asarray(self.game.max_speeds),
-                state["agent_has_flag"],
-                state["agent_is_tagged"],
-                state["agent_tagging_cooldown"] / self.game.tagging_cooldown,
+                state["agent_speed"][order] / np.asarray(self.game.max_speeds)[order],
+                state["agent_has_flag"][order],
+                state["agent_is_tagged"][order],
+                state["agent_tagging_cooldown"][order] / self.game.tagging_cooldown,
             ]
         )
-        temporal_state = np.zeros(self.observation_state_count)
-        if self.config.guided and self.config.temporal_state and self.observation_state_count:
+        state_count = (
+            self.observation_state_count
+            if temporal_state_count is None
+            else int(temporal_state_count)
+        )
+        temporal_state = np.zeros(state_count)
+        if (
+            team == 0 and temporal_state_count is None
+            and self.config.guided and self.config.temporal_state and state_count
+        ):
             # The runtime automaton may have a different number of states from
             # the formula used when a frozen checkpoint was trained.
             if self.monitor.state < self.observation_state_count:
                 temporal_state[self.monitor.state] = 1.0
+        has_flag_history = (
+            self.ever_flag
+            if team == 0
+            else bool(state["grabs"][1] or np.any(state["agent_has_flag"][own]))
+        )
+        elapsed = self.game.current_time / (self.config.horizon if horizon is None else horizon)
         observations = []
         for i in range(team_size):
-            order = (
-                [i]
-                + [j for j in range(team_size) if j != i]
-                + list(range(team_size, 2 * team_size))
+            row_order = [i] + [j for j in range(team_size) if j != i] + list(
+                range(team_size, 2 * team_size)
             )
             observation = np.concatenate(
                 [
-                    entities[order].reshape(-1),
+                    entities[row_order].reshape(-1),
                     [
-                        self.game.current_time / self.config.horizon,
+                        elapsed,
                         i / max(team_size - 1, 1),
-                        float(self.ever_flag),
+                        float(has_flag_history),
                     ],
                     temporal_state,
                 ]
             )
-            if self.config.defender_distance_feature:
-                enemies = state["agent_position"][team_size:]
+            if team == 0 and self.config.defender_distance_feature:
+                enemies = positions[team_size:]
                 distance = min(
-                    np.linalg.norm(state["agent_position"][i] - enemy) for enemy in enemies
+                    np.linalg.norm(positions[i] - enemy) for enemy in enemies
                 )
                 observation = np.concatenate([observation, [distance / np.linalg.norm(self.size)]])
             observations.append(observation)
@@ -432,11 +503,11 @@ class TeamArena:
 
     def target(self, index, action):
         width, height = self.size
-        pos = self.game.state["agent_position"][index]
         if action == 8 and self.config.probe_action:
             return np.array([0.56 * width, 0.80 * height])
         if action == 8 and self.config.role_actions:
             state = self.game.state
+            pos = state["agent_position"][index]
             opponents = np.arange(self.n, 2 * self.n)
             carriers = opponents[state["agent_has_flag"][opponents]]
             invaders = opponents[state["agent_position"][opponents, 0] < width / 2]
@@ -447,21 +518,32 @@ class TeamArena:
                 distances = np.linalg.norm(state["agent_position"][targets] - pos, axis=1)
                 return state["agent_position"][targets[np.argmin(distances)]]
             return np.array([0.32 * width, 0.5 * height])
+        return self.target_for_team(index, action, team=0)
+
+    def target_for_team(self, index, action, team):
+        """Map a standard waypoint action to world coordinates for either team."""
+        width, height = self.size
+        state = self.game.state
         if action == 0:
-            return self.game.state["flag_home"][1]
+            return state["flag_home"][1 - team]
         if action == 1:
-            return self.game.state["flag_home"][0]
+            return state["flag_home"][team]
+        pos = state["agent_position"][team * self.n + index]
         if action in (2, 3):
             y = (0.12 if action == 2 else 0.88) * height
-            if pos[0] < 0.55 * width:
-                return np.array([0.55 * width, y])
-            if pos[0] < 0.86 * width:
-                return np.array([0.91 * width, y])
-            return self.game.state["flag_home"][1]
+            forward_x = width - pos[0] if team else pos[0]
+            if forward_x < 0.55 * width:
+                x = 0.55 * width
+            elif forward_x < 0.86 * width:
+                x = 0.91 * width
+            else:
+                return state["flag_home"][1 - team]
+            return np.array([width - x if team else x, y])
         if action in (4, 5):
-            return np.array([0.40 * width, (0.15 if action == 4 else 0.85) * height])
+            x = 0.40 * width
+            return np.array([width - x if team else x, (0.15 if action == 4 else 0.85) * height])
         if action == 6:
-            enemies = self.game.state["agent_position"][self.n :]
+            enemies = state["agent_position"][(1 - team) * self.n : (2 - team) * self.n]
             closest = enemies[np.argmin(np.linalg.norm(enemies - pos, axis=1))]
             direction = pos - closest
             direction /= max(np.linalg.norm(direction), 1e-6)
@@ -470,13 +552,15 @@ class TeamArena:
             return None
         raise ValueError(action)
 
-    def opponent_actions(self):
+    def opponent_actions(self, decision=None):
+        if self.frozen_opponent is not None:
+            return self.frozen_opponent.actions(self, decision)
         result = {}
         state, config, team_size = self.game.state, self.config, self.n
         width, height = self.size
         for j in range(team_size):
             i = team_size + j
-            if config.opponent == "static":
+            if self.active_opponent == "static":
                 target = None
             else:
                 targets = [
@@ -484,7 +568,7 @@ class TeamArena:
                     for k in range(team_size)
                     if not state["agent_on_sides"][k] and not state["agent_is_tagged"][k]
                 ]
-                if config.opponent == "chase" and targets:
+                if self.active_opponent == "chase" and targets:
                     chosen = min(
                         targets,
                         key=lambda k: np.linalg.norm(
@@ -505,7 +589,7 @@ class TeamArena:
                     target = points[self.patrol_phase[j]]
             fraction = (
                 config.opponent_speed
-                if config.opponent == "chase"
+                if self.active_opponent == "chase"
                 else 0.65 * config.opponent_speed
             )
             result[f"agent_{i}"] = steer(self.game, i, target, fraction)
@@ -570,6 +654,7 @@ class TeamArena:
         for action in requested_actions:
             self.metrics["requested_action_counts"][action] += 1
         accepted_before = self.monitor.satisfied
+        opponent_decision = self.frozen_opponent.decide(self) if self.frozen_opponent is not None else None
         for _ in range(self.config.repeat):
             state = self.game.state
             time_before = float(self.game.current_time)
@@ -583,7 +668,7 @@ class TeamArena:
             red_collision_total = int(np.sum(state["agent_collisions"][team_size:]))
             had_flag = np.array(state["agent_has_flag"][:team_size]).copy()
             was_tagged = np.array(state["agent_is_tagged"][:team_size]).copy()
-            opponents = self.opponent_actions()
+            opponents = self.opponent_actions(opponent_decision)
             choices = list(self.candidates(actions, opponents))
             if self.gate:
                 self.metrics["shield_decisions"] += 1
@@ -821,6 +906,15 @@ class TeamArena:
                 "opponent_speed": self.config.opponent_speed,
                 "trajectory": copy.deepcopy(self.trace) if self.config.trace_stride else None,
             }
+            if self.episode is not None:
+                info["metrics"].update(
+                    opponent=self.episode.opponent.id,
+                    opponent_kind=self.active_opponent or "checkpoint",
+                    opponent_speed=1.0 if self.frozen_opponent is not None else self.config.opponent_speed,
+                    start_mode=self.episode.start_mode,
+                    episode_seed=self.episode.seed,
+                    simulator_seed=self.simulator_seed,
+                )
         if self.finished and metrics["numerical_terminations"]:
             observation = self.last_valid_observation.copy()
         else:
