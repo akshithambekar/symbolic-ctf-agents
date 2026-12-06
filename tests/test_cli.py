@@ -42,3 +42,14 @@ def test_invalid_training_budget_creates_no_run(tmp_path, monkeypatch):
         main()
     assert error.value.code == 2
     assert not output.exists()
+
+
+@pytest.mark.parametrize("flag,value", [("--collision-penalty", "-1"), ("--boundary-penalty", "nan")])
+def test_invalid_intrinsic_safety_coefficient_creates_no_run(tmp_path, monkeypatch, flag, value):
+    output = tmp_path / "run"
+    monkeypatch.setattr(sys, "argv", ["mctf", "train-team", "--spec", "unused.json",
+                                     "--output", str(output), flag, value])
+    with pytest.raises(SystemExit) as error:
+        main()
+    assert error.value.code == 2
+    assert not output.exists()

@@ -10,6 +10,7 @@ from stable_baselines3.common.vec_env import VecEnv
 from .opponents import steer
 from .temporal import compile_ltlf, TemporalMonitor
 from .shield import PredictiveShield
+from .safety_reward import SafetyRewardConfig
 
 SCENARIOS = {"standard": (160.0, 80.0), "wide": (200.0, 100.0), "narrow": (160.0, 60.0)}
 DEFAULT_FORMULA = "G(in_bounds) & G(has_flag -> F(captured)) & F(captured)"
@@ -38,6 +39,8 @@ class ArenaConfig:
     pickup_reward: float = 2.0
     tag_penalty: float = 2.0
     time_penalty: float = 0.01
+    collision_penalty: float = 0.0
+    boundary_penalty: float = 0.0
     potential_scale: float = 5.0
     acceptance_bonus: float = 4.0
     failure_penalty: float = 1.0
@@ -67,6 +70,10 @@ class TeamArena:
     def __init__(self, config=None):
         self.config = config or ArenaConfig()
         config = self.config
+        self.safety_reward_config = SafetyRewardConfig(
+            collision_penalty=config.collision_penalty,
+            boundary_penalty=config.boundary_penalty,
+        )
         if config.team_size not in (1, 2, 3):
             raise ValueError("Supported teams: 1, 2, or 3")
         if config.opponent not in {"static", "patrol", "chase"}:
@@ -263,6 +270,9 @@ class TeamArena:
         self.metrics = dict(
             base_reward=0.0,
             episode_reward=0.0,
+            safety_reward=0.0,
+            safety_collision_involvements=0,
+            safety_boundary_observations=0,
             guidance_reward=0.0,
             captures=0,
             opponent_captures=0,
@@ -521,7 +531,7 @@ class TeamArena:
             raise ValueError("One valid action per learning agent required")
         phi = self.potential()
         flag_distance_before, defender_distance_before, enemy_before = self.approach_evasion_state()
-        base, extra, team_size = 0.0, 0.0, self.n
+        base, extra, safety, team_size = 0.0, 0.0, 0.0, self.n
         requested_actions = tuple(map(int, actions))
         executed_actions = requested_actions
         for action in requested_actions:
@@ -586,6 +596,15 @@ class TeamArena:
                 self.metrics["numerical_termination_time"] = float(self.game.current_time)
                 base -= 20.0
                 break
+            # Only count physical safety observations in committed finite steps.
+            # These do not depend on the mission monitor or its current state.
+            outside = int(np.count_nonzero(state["agent_oob"][:team_size]))
+            safety += self.safety_reward_config.penalty(
+                collision_involvements=blue_collisions_delta,
+                out_of_bounds_observations=outside,
+            )
+            metrics["safety_collision_involvements"] += blue_collisions_delta
+            metrics["safety_boundary_observations"] += outside
             scored = int(state["captures"][0] - caps[0])
             picked = int(state["grabs"][0] - grabs[0])
             entered_tag = np.asarray(state["agent_is_tagged"][:team_size]) & ~was_tagged
@@ -725,8 +744,9 @@ class TeamArena:
                     )
         metrics = self.metrics
         metrics["base_reward"] += float(base)
+        metrics["safety_reward"] += float(safety)
         metrics["guidance_reward"] += float(extra)
-        metrics["episode_reward"] += float(base + extra)
+        metrics["episode_reward"] += float(base + safety + extra)
         metrics["decisions"] += 1
         metrics["temporal_state_visits"][self.monitor.state] += 1
         for action in executed_actions:
@@ -775,7 +795,7 @@ class TeamArena:
             self.last_valid_observation = observation.copy()
         return (
             observation,
-            np.full(team_size, float(base + extra), dtype=np.float32),
+            np.full(team_size, float(base + safety + extra), dtype=np.float32),
             self.finished,
             info,
         )

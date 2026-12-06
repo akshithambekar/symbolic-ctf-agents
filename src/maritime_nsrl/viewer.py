@@ -104,6 +104,8 @@ def load_policy_environment(
             horizon=config["horizon"],
             dynamics=config.get("dynamics", "heron"),
             return_start_probability=config.get("return_start_probability", 0.0),
+            collision_penalty=config.get("collision_penalty", 0.0),
+            boundary_penalty=config.get("boundary_penalty", 0.0),
         )
         is_team = False
     model = PPO.load(policy, device="cpu")

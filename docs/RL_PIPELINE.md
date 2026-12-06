@@ -105,9 +105,26 @@ enters the tagged state.
 
 This reward is a training signal, not the game's official scoring system. The
 team wrapper can vary its reward coefficients and logs a fixed common reward for
-comparing outcomes. Neither default reward includes a penalty for an opponent
-capture or a collision. A study that needs balanced offense and defense must
-choose and document those incentives.
+comparing outcomes. The base task reward does not include penalties for opponent
+captures or physical collisions. Both wrappers separately account for optional
+intrinsic safety penalties per committed simulator observation:
+
+```text
+R_safety = -collision_penalty × controlled-unit collision involvements
+           -boundary_penalty × controlled-unit out-of-bounds observations
+R_total  = R_base + R_safety + R_guidance
+```
+
+A collision involving two controlled units contributes two involvements; a
+boundary observation counts once per out-of-bounds controlled unit per native
+step. These are simulator counters, not verified physical collision judgments.
+The coefficients are finite, nonnegative, and independent of the LTL formula;
+defaults of zero preserve prior experiments and frozen checkpoint metadata.
+The existing CLI accepts `--collision-penalty` and `--boundary-penalty` for
+these physical safety terms. Existing resume configurations retain their stated
+coefficients. The new terms are reported separately from the common task and
+guidance rewards in episode records and summary diagnostics, and from the
+descriptive game score. They do not introduce a new learned gameplay capability.
 
 ## LTL adds a description of desired behavior
 
@@ -128,8 +145,9 @@ The formula does not make a movement decision. A monitor checks which
 propositions hold after each simulator step and tracks mission progress. The
 environment can use that progress in two ways:
 
-- **Reward guidance** adds progress rewards, milestone bonuses, or safety
-  penalties to PPO's task reward.
+- **Reward guidance** adds temporal progress rewards, milestone bonuses, or
+  specification-violation penalties to PPO's task reward. These are distinct
+  from the strategy-independent physical safety term.
 - **Temporal state** adds the current monitor state to the policy observation,
   so the policy can condition its action on mission progress.
 

@@ -25,6 +25,13 @@ def positive_float(value):
     return number
 
 
+def nonnegative_float(value):
+    number = float(value)
+    if not 0 <= number < float("inf"):
+        raise argparse.ArgumentTypeError("Must be a finite nonnegative number")
+    return number
+
+
 def probability(value):
     number = float(value)
     if not 0 <= number <= 1:
@@ -62,6 +69,10 @@ def main():
         training.add_argument("--eval-interval", type=positive_int, default=10000)
         training.add_argument("--eval-episodes", type=positive_int, default=5)
         training.add_argument("--eval-seed", type=int, default=10000)
+        training.add_argument("--collision-penalty", type=nonnegative_float,
+                              help="Strategy-independent penalty for physical collision involvements (default 0)")
+        training.add_argument("--boundary-penalty", type=nonnegative_float,
+                              help="Strategy-independent penalty per out-of-bounds controlled observation (default 0)")
         training.add_argument("--no-tensorboard-server", action="store_true")
         if name == "train":
             training.add_argument("--guided", action="store_true")

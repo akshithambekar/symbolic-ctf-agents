@@ -8,6 +8,7 @@ from pyquaticus import pyquaticus_v0
 from .guidance import Guidance, labels_from_state
 from .opponents import Opponent, steer
 from .logic import atoms
+from .safety_reward import SafetyRewardConfig
 
 
 class MaritimeEnv(gym.Env):
@@ -23,9 +24,14 @@ class MaritimeEnv(gym.Env):
         repeat=5,
         dynamics="heron",
         return_start_probability=0.0,
+        collision_penalty=0.0,
+        boundary_penalty=0.0,
     ):
         super().__init__()
         self.spec, self.guided, self.opponent_kind = spec, guided, opponent
+        self.safety_reward_config = SafetyRewardConfig(
+            collision_penalty=collision_penalty, boundary_penalty=boundary_penalty
+        )
         self.horizon, self.gamma, self.repeat = horizon, gamma, repeat
         if not 0 <= return_start_probability <= 1:
             raise ValueError("Curriculum probability must be in [0,1]")
@@ -134,8 +140,12 @@ class MaritimeEnv(gym.Env):
         self.metrics = dict(
             episode_reward=0.0,
             base_reward=0.0,
+            safety_reward=0.0,
+            safety_collision_involvements=0,
+            safety_boundary_observations=0,
             guidance_reward=0.0,
             flag_captures=0,
+            opponent_captures=0,
             flag_pickups=0,
             capture_time=None,
             tags_made=0,
@@ -155,7 +165,7 @@ class MaritimeEnv(gym.Env):
         if not self.action_space.contains(action):
             raise ValueError(f"Invalid action: {action}")
         phi_before = self.guidance.potential(self.game)
-        base, milestones, violations = 0.0, 0, 0
+        base, safety, milestones, violations = 0.0, 0.0, 0, 0
         terminated = truncated = False
         for _ in range(self.repeat):
             state = self.game.state
@@ -165,6 +175,7 @@ class MaritimeEnv(gym.Env):
                 state["tags"].copy(),
             )
             was_tagged = bool(state["agent_is_tagged"][0])
+            collision_count = int(state["agent_collisions"][0])
             _, _, terms, truncs, _ = self.game.step(
                 {
                     "agent_0": steer(self.game, 0, self.waypoints[int(action)]),
@@ -177,6 +188,14 @@ class MaritimeEnv(gym.Env):
             scored = int(state["captures"][0] - captures[0])
             grabbed = int(state["grabs"][0] - grabs[0])
             tagged_event = int(bool(state["agent_is_tagged"][0]) and not was_tagged)
+            collision_involvements = max(0, int(state["agent_collisions"][0]) - collision_count)
+            outside = int(bool(state["agent_oob"][0]))
+            safety += self.safety_reward_config.penalty(
+                collision_involvements=collision_involvements,
+                out_of_bounds_observations=outside,
+            )
+            self.metrics["safety_collision_involvements"] += collision_involvements
+            self.metrics["safety_boundary_observations"] += outside
             # Common task reward: captures, pickups, time cost, and entering tagged state.
             base += 20.0 * scored + 2.0 * grabbed - 2.0 * tagged_event - 0.01
             new_goals, violated = self.guidance.monitor.update(
@@ -186,6 +205,7 @@ class MaritimeEnv(gym.Env):
             violations += int(violated)
             metrics = self.metrics
             metrics["flag_captures"] += scored
+            metrics["opponent_captures"] += int(state["captures"][1] - captures[1])
             metrics["flag_pickups"] += grabbed
             metrics["tags_made"] += int(state["tags"][0] - tags[0])
             metrics["tags_received"] += int(state["tags"][1] - tags[1])
@@ -205,16 +225,19 @@ class MaritimeEnv(gym.Env):
             - self.guidance.violation_penalty * violations
         )
         extra = shaped if self.guided else 0.0
-        total = base + extra
+        total = base + safety + extra
         self.metrics["steps"] += 1
         self.metrics["episode_reward"] += total
         self.metrics["base_reward"] += base
+        self.metrics["safety_reward"] += safety
         self.metrics["guidance_reward"] += extra
         self.metrics["rule_violation_steps"] = self.guidance.monitor.violation_steps
-        info = {"base_reward": base, "guidance_reward": extra}
+        info = {"base_reward": base, "safety_reward": safety, "guidance_reward": extra}
         if self.finished:
             info["metrics"] = {
                 **self.metrics,
+                "common_task_reward": self.metrics["base_reward"],
+                "score_difference": self.metrics["flag_captures"] - self.metrics["opponent_captures"],
                 "ltlf_satisfied": self.guidance.monitor.satisfied,
                 "mission_completed": self.guidance.monitor.stage == len(self.spec.goals),
                 "duration_seconds": float(self.game.current_time),

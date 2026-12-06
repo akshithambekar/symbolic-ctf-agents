@@ -16,6 +16,7 @@ from stable_baselines3.common.logger import configure
 from .single_agent_env import MaritimeEnv
 from .translation import load_spec
 from .team_env import TeamArena, ArenaConfig, SharedTeamVecEnv
+from .safety_reward import SafetyRewardConfig
 
 
 def save_json(path, value):
@@ -60,9 +61,22 @@ def train(
     eval_interval=10000,
     eval_episodes=5,
     eval_seed=10000,
+    collision_penalty=None,
+    boundary_penalty=None,
 ):
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested, but PyTorch cannot access a CUDA device")
+    previous_safety = (
+        json.loads((Path(resume).parent / "config.json").read_text(encoding="utf-8"))
+        if resume else {}
+    )
+    safety = SafetyRewardConfig(
+        collision_penalty=previous_safety.get("collision_penalty", 0.0) if collision_penalty is None else collision_penalty,
+        boundary_penalty=previous_safety.get("boundary_penalty", 0.0) if boundary_penalty is None else boundary_penalty,
+    )
+    if resume and any(getattr(safety, key) != previous_safety.get(key, 0.0)
+                      for key in ("collision_penalty", "boundary_penalty")):
+        raise ValueError("Resume configuration mismatch: intrinsic safety reward")
     repeat = 5
     if episodes is not None:
         # Each game step advances one simulated second, and each action repeats five times.
@@ -80,6 +94,7 @@ def train(
         repeat=repeat,
         gamma=gamma,
         return_start_probability=return_start_probability,
+        **asdict(safety),
     )
     config = dict(
         guided=guided,
@@ -93,6 +108,7 @@ def train(
         formula=spec.formula,
         resume=str(resume) if resume else None,
         return_start_probability=return_start_probability,
+        **asdict(safety),
         device=device,
         requested_episodes=episodes,
         eval_interval=eval_interval if telemetry else None,
@@ -156,7 +172,7 @@ def train(
             callbacks.insert(0, TrainingMetrics(
                 writer, lambda: MaritimeEnv(spec, guided=guided, opponent=opponent,
                     horizon=horizon, repeat=repeat, gamma=gamma,
-                    return_start_probability=return_start_probability),
+                    return_start_probability=return_start_probability, **asdict(safety)),
                 False, eval_interval, eval_episodes, eval_seed,
             ))
         if device == "cuda":
@@ -221,6 +237,8 @@ def evaluate(
             gamma=config["gamma"],
             repeat=config["repeat"],
             dynamics=config["dynamics"],
+            collision_penalty=config.get("collision_penalty", 0.0),
+            boundary_penalty=config.get("boundary_penalty", 0.0),
         )
         try:
             for ep in range(episodes):
@@ -279,6 +297,10 @@ def evaluate(
                     f"mean_{k}": float(np.mean([r[k] for r in group]))
                     for k in [
                         "base_reward",
+                        "safety_reward",
+                        "guidance_reward",
+                        "common_task_reward",
+                        "score_difference",
                         "episode_reward",
                         "tags_received",
                         "rule_violation_steps",
@@ -518,6 +540,8 @@ def train_team(
             "steps": steps,
             "reward_shaping": reward_shaping,
             "temporal_state": temporal_state,
+            "collision_penalty": config.collision_penalty,
+            "boundary_penalty": config.boundary_penalty,
             "seed": seed,
             "eval_interval": eval_interval if telemetry else None,
             "eval_episodes": eval_episodes if telemetry else None,

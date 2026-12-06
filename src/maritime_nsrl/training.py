@@ -99,6 +99,10 @@ class TrainingMetrics(BaseCallback):
             self.writer.add_scalar("train/solve_rate", len(success) / len(self.recent), self.num_timesteps)
             rewards = [row["episode_reward"] for row in self.recent]
             self.writer.add_scalar("train/mean_reward", np.mean(rewards), self.num_timesteps)
+            for component in ("base_reward", "safety_reward", "guidance_reward"):
+                values = [row[component] for row in self.recent if component in row]
+                if values:
+                    self.writer.add_scalar(f"train/mean_{component}", np.mean(values), self.num_timesteps)
             self.writer.add_scalar("rollout/valid_action_rate", self.valid / self.actions, self.num_timesteps)
             if success:
                 step_key = "decisions" if self.team else "steps"
@@ -168,13 +172,16 @@ def launch_training(args):
     options = dict(resume=args.resume, episodes=args.episodes, horizon=args.horizon, telemetry=True,
                    eval_interval=args.eval_interval, eval_episodes=args.eval_episodes,
                    eval_seed=args.eval_seed)
+    safety_options = {key: getattr(args, key) for key in ("collision_penalty", "boundary_penalty")
+                      if getattr(args, key, None) is not None}
     with tensorboard_server(args.output, enabled=not args.no_tensorboard_server):
         if args.command == "train":
             return train(args.spec, args.output, args.guided, args.opponent, args.steps,
                          args.seed, device=args.device,
-                         return_start_probability=args.return_start_probability, **options)
+                         return_start_probability=args.return_start_probability, **safety_options, **options)
         return train_team(args.spec, args.output, team_size=args.team_size,
                           opponent=args.opponent, scenario=args.scenario, shield=args.shield,
                           steps=args.steps, seed=args.seed, role_constraint=args.role_constraint,
                           reward_shaping=not args.no_reward_shaping,
-                          temporal_state=not args.no_temporal_state, **options)
+                          temporal_state=not args.no_temporal_state,
+                          config_overrides=safety_options or None, **options)
