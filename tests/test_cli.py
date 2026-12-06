@@ -53,3 +53,36 @@ def test_invalid_intrinsic_safety_coefficient_creates_no_run(tmp_path, monkeypat
         main()
     assert error.value.code == 2
     assert not output.exists()
+
+
+@pytest.mark.parametrize("legacy, expected", [(False, ("standard",)), (True, ("standard", "wide", "narrow"))])
+def test_team_evaluation_defaults_to_fixed_geometry(tmp_path, monkeypatch, legacy, expected):
+    from maritime_nsrl import cli
+
+    options = {}
+
+    def evaluate_stub(*args, **kwargs):
+        options.update(kwargs)
+        return []
+
+    monkeypatch.setattr(cli, "evaluate_team", evaluate_stub)
+    argv = ["mctf", "evaluate-team", "checkpoint.zip", "--output", str(tmp_path / "metrics.csv")]
+    if legacy:
+        argv.append("--legacy-geometries")
+    monkeypatch.setattr(sys, "argv", argv)
+    main()
+    assert options["scenarios"] == expected
+
+
+def test_cli_scenario_manifest_is_replayable(tmp_path, monkeypatch):
+    from maritime_nsrl.scenarios import validate_scenario_manifest
+
+    output = tmp_path / "manifest.json"
+    monkeypatch.setattr(sys, "argv", ["mctf", "scenario-manifest", "--output", str(output),
+                                     "--count", "3", "--seed", "42"])
+    main()
+    manifest = json.loads(output.read_text())
+    validate_scenario_manifest(manifest)
+    assert len(manifest["cases"]) == 3
+    assert manifest["split"] == "held_out"
+    assert manifest["geometry"] == {"scenario": "standard", "width_m": 160.0, "height_m": 80.0}

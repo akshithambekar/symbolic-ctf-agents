@@ -169,11 +169,14 @@ The validator checks syntax, proposition names, and satisfiability over possible
 Boolean labels. It does not prove that a translation preserves the English intent
 or that the game can physically satisfy the formula.
 
-The optional predictive shield is separate from reward guidance. It checks
-candidate next states using simulator copies and commits a candidate that meets
-its configured safety formula. Its default formula is `G(in_bounds)`. If no safe
-candidate exists, the episode ends as a shield deadlock. This one-step check does
-not provide a real-world safety guarantee.
+The optional predictive shield is separate from reward guidance and eventual
+mission goals. It checks candidate next states using simulator copies and
+commits a candidate that meets its configured safety formula. The arena gate
+supports the grounded boundary-safety proposition `in_bounds`. Safety formulas
+must be conjunctions of `G` Boolean invariants; eventual objectives remain
+monitor-only. If no safe candidate exists, the episode ends as a shield
+deadlock. Runtime mission formulas can be monitored without shaping or optimizer
+updates. This one-step check does not provide a real-world safety guarantee.
 
 ## PPO learns a policy through repeated episodes
 
@@ -221,6 +224,32 @@ Training and evaluation refuse to overwrite existing output paths. Resume loads
 policy weights and optimizer state where supported, then starts fresh environments
 and logs. It continues learning from a checkpoint; it does not recreate an
 interrupted run exactly. See the [README](../README.md) for complete commands.
+
+New team benchmarks use the standard 160 × 80 m arena exclusively. The old
+wide/narrow research configurations remain available only when explicitly
+requested (CLI: `--legacy-geometries`). A scenario manifest records ordered
+episodes including the fixed geometry, base arena configuration, scripted
+fixture identity, start mode, and reset seed. Development and held-out manifests
+use disjoint seed namespaces and their content digests are validated before replay.
+
+For a saved, trusted local team checkpoint, create and replay a manifest:
+
+```bash
+uv run --locked mctf scenario-manifest --arena-config runs/team/arena_config.json \
+  --count 12 --seed 10000 --output runs/team/held-out.json
+uv run --locked mctf evaluate-team runs/team/policy.zip \
+  --scenario-manifest runs/team/held-out.json \
+  --runtime-formula 'G(in_bounds)' --output runs/team/held-out.csv
+```
+
+The evaluation records case identities and seeds in the CSV and the manifest
+digest in the summary. Outcomes, reward diagnostics, and constraint/shield
+metrics are reported separately by scenario, opponent, and start mode. The
+optional `--checkpoint-manifest` verifies an artifact's hash and interface;
+it does not make a model file trustworthy. Only load trusted checkpoints.
+Compatible observation dimensions do not demonstrate that an older policy
+can execute an unfamiliar strategy. The existing training objective remains
+unchanged.
 
 ## Where the research setup differs from competition play
 

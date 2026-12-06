@@ -16,6 +16,10 @@ from stable_baselines3.common.logger import configure
 from .single_agent_env import MaritimeEnv
 from .translation import load_spec
 from .team_env import TeamArena, ArenaConfig, SharedTeamVecEnv
+from .temporal import compile_ltlf
+from .checkpoint_registry import verify_checkpoint
+from .evaluation_metrics import summarize_evaluation_rows
+from .scenarios import select_manifest_cases
 from .safety_reward import SafetyRewardConfig
 
 
@@ -23,6 +27,33 @@ def save_json(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=2, allow_nan=False), encoding="utf-8")
+
+
+def sample_scenario_configs(seed, count, scenarios=("standard",), opponents=("static", "patrol", "chase"),
+                            start_modes=("standard",)):
+    """Return a reproducible held-out case schedule without changing arena geometry."""
+    from .team_env import SCENARIOS
+
+    if count < 1 or not scenarios or not opponents or not start_modes:
+        raise ValueError("Scenario sampling needs a positive count and nonempty choices")
+    unknown = set(scenarios) - set(SCENARIOS)
+    if unknown:
+        raise ValueError(f"Unknown scenarios: {sorted(unknown)}")
+    if set(opponents) - {"static", "patrol", "chase"}:
+        raise ValueError("Unknown opponent in scenario sampler")
+    valid_starts = {"standard", "boundary_lower", "boundary_upper", "near_flag", "carry"}
+    if set(start_modes) - valid_starts:
+        raise ValueError("Unknown start mode in scenario sampler")
+    rng = np.random.default_rng(seed)
+    return [
+        {
+            "scenario": str(rng.choice(scenarios)),
+            "opponent": str(rng.choice(opponents)),
+            "start_mode": str(rng.choice(start_modes)),
+            "seed": int(rng.integers(0, 2**31 - 1)),
+        }
+        for _ in range(count)
+    ]
 
 
 class EpisodeLog(BaseCallback):
@@ -608,92 +639,181 @@ def evaluate_team(
     episodes=10,
     seed=10000,
     opponents=("static", "patrol", "chase"),
-    scenarios=("standard", "wide", "narrow"),
+    scenarios=("standard",),
     trace_output=None,
     trace_stride=0,
+    runtime_formula=None,
+    safety_formula=None,
+    policy_config=None,
+    scenario_manifest=None,
+    checkpoint_manifest=None,
 ):
-    policy, output = Path(policy), Path(output)
+    """Evaluate a frozen policy or predictor fixture against held-out scenarios.
+
+    ``runtime_formula`` changes only the finite-trace monitor. It never triggers
+    optimization or reward shaping. ``safety_formula`` is enforced by the
+    optional one-step shield and remains separate from eventual mission goals.
+    A fixture can be any object exposing ``predict(obs, deterministic=True)``;
+    pass its baseline ArenaConfig (or dict) through ``policy_config``.
+    """
+    output = Path(output)
     if output.exists():
         raise FileExistsError(output)
-    cfg = json.loads((policy.parent / "config.json").read_text())
-    from .specifications import read_artifact
+    if episodes < 1 or not opponents or not scenarios:
+        raise ValueError("Evaluation needs positive episodes and nonempty scenario/opponent sets")
+    checkpoint = isinstance(policy, (str, Path))
+    if checkpoint:
+        policy = Path(policy)
+        if checkpoint_manifest is not None:
+            checkpoint_manifest = Path(checkpoint_manifest)
+            manifest = verify_checkpoint(checkpoint_manifest)
+            if (checkpoint_manifest.parent / manifest.artifact).resolve() != policy.resolve():
+                raise ValueError("Checkpoint manifest refers to a different policy artifact")
+        cfg = json.loads((policy.parent / "config.json").read_text())
+        from .specifications import read_artifact
 
-    spec = read_artifact(policy.parent / "specification.json")
-    if spec["ltl"] != cfg["formula"]:
-        raise ValueError("Saved training formula differs from specification; provenance mismatch")
-    model = PPO.load(policy, device="cpu")
-    rows = []
-    traces = []
-    arena_path = policy.parent / "arena_config.json"
-    arena_values = (
-        json.loads(arena_path.read_text())
-        if arena_path.exists()
-        else {
-            "team_size": cfg["team_size"],
-            "formula": cfg["formula"],
-            "shield": cfg["shield"],
-            "horizon": cfg["horizon"],
-            "guided": cfg.get(
-                "guided", cfg.get("reward_shaping", True) or cfg.get("temporal_state", True)
-            ),
-            "reward_shaping": cfg.get("reward_shaping", True),
-            "temporal_state": cfg.get("temporal_state", True),
-        }
-    )
-    for scenario in scenarios:
-        for opponent in opponents:
-            values = {
-                **arena_values,
-                "opponent": opponent,
-                "scenario": scenario,
-                "trace_stride": trace_stride,
+        spec = read_artifact(policy.parent / "specification.json")
+        if spec["ltl"] != cfg["formula"]:
+            raise ValueError("Saved training formula differs from specification; provenance mismatch")
+        model = PPO.load(policy, device="cpu")
+        arena_path = policy.parent / "arena_config.json"
+        arena_values = (
+            json.loads(arena_path.read_text())
+            if arena_path.exists()
+            else {
+                "team_size": cfg["team_size"],
+                "formula": cfg["formula"],
+                "shield": cfg["shield"],
+                "horizon": cfg["horizon"],
+                "guided": cfg.get(
+                    "guided", cfg.get("reward_shaping", True) or cfg.get("temporal_state", True)
+                ),
+                "reward_shaping": cfg.get("reward_shaping", True),
+                "temporal_state": cfg.get("temporal_state", True),
             }
-            arena = TeamArena(ArenaConfig(**values))
-            try:
-                for ep in range(episodes):
-                    obs = arena.reset(seed=seed + ep)
-                    done = False
-                    while not done:
-                        actions, _ = model.predict(obs, deterministic=True)
-                        obs, reward, done, info = arena.step(actions)
-                    metrics = info["metrics"]
-                    trajectory = metrics.pop("trajectory", None)
-                    rows.append({"evaluation_seed": seed + ep, **metrics})
-                    if trajectory is not None:
-                        traces.append(
-                            {
-                                "evaluation_seed": seed + ep,
-                                "scenario": scenario,
-                                "opponent": opponent,
-                                "trajectory": trajectory,
-                            }
-                        )
-            finally:
-                arena.close()
+        )
+        # Older team checkpoints encoded the original automaton state width,
+        # including when the temporal features were all zeros.
+        if arena_values.get("observation_state_count") is None:
+            arena_values["observation_state_count"] = len(compile_ltlf(cfg["formula"]).states)
+        policy_label = str(policy)
+    else:
+        if checkpoint_manifest is not None:
+            raise ValueError("Checkpoint manifest requires a saved checkpoint path")
+        if policy_config is None:
+            raise ValueError("A frozen policy fixture requires policy_config")
+        arena_values = (
+            asdict(policy_config)
+            if isinstance(policy_config, ArenaConfig)
+            else dict(policy_config)
+        )
+        if not hasattr(policy, "predict"):
+            raise TypeError(
+                "Frozen policy fixtures must provide predict(observation, deterministic=True)"
+            )
+        model = policy
+        cfg = {"formula": arena_values.get("formula", "F(captured)")}
+        policy_label = type(policy).__name__
+    # Compare the schedule's full base configuration against the baseline,
+    # independently of runtime monitor-only changes and trace recording.
+    evaluation_schedule = None
+    manifest_id = None
+    if scenario_manifest is not None:
+        if tuple(scenarios) != ("standard",):
+            raise ValueError("Scenario manifests require the standard arena geometry")
+        if isinstance(scenario_manifest, (str, Path)):
+            scenario_manifest = json.loads(Path(scenario_manifest).read_text(encoding="utf-8"))
+        evaluation_schedule = select_manifest_cases(scenario_manifest)
+        manifest_id = scenario_manifest["manifest_id"]
+        base = asdict(ArenaConfig(**arena_values))
+        declared = asdict(ArenaConfig(**scenario_manifest["arena_config"]))
+        for config in (base, declared):
+            if config["observation_state_count"] is None:
+                config["observation_state_count"] = len(compile_ltlf(config["formula"]).states)
+            for key in ("opponent", "start_mode", "trace_stride"):
+                config.pop(key, None)
+        if base != declared:
+            differing = sorted(k for k in base if base[k] != declared.get(k))
+            raise ValueError(f"Scenario manifest arena config does not match policy baseline: {differing}")
+    if runtime_formula is not None:
+        # Keep the checkpoint's input width, but make runtime LTL observational
+        # only. This allows held-out constraints to be changed without updates.
+        compile_ltlf(runtime_formula)
+        if arena_values.get("observation_state_count") is None:
+            arena_values["observation_state_count"] = len(compile_ltlf(cfg["formula"]).states)
+        arena_values.update(
+            formula=runtime_formula,
+            guided=False,
+            reward_shaping=False,
+            temporal_state=False,
+            curriculum_phase=0,
+            probe_milestone_reward=0.0,
+        )
+    if safety_formula is not None:
+        compile_ltlf(safety_formula)
+        arena_values.update(shield=True, shield_formula=safety_formula)
+    rows, traces = [], []
+    if evaluation_schedule is None:
+        evaluation_schedule = [
+            {"scenario": scenario, "opponent": opponent, "seed": seed + ep,
+             "start_mode": arena_values.get("start_mode", "standard")}
+            for scenario in scenarios for opponent in opponents for ep in range(episodes)
+        ]
+    # Reuse arenas for identical configurations, but execute cases in manifest
+    # order and reset each simulator from its explicitly recorded seed.
+    arenas = {}
+    try:
+        for case in evaluation_schedule:
+            key = (case["scenario"], case["opponent"], case["start_mode"])
+            if key not in arenas:
+                values = {
+                    **arena_values, "scenario": key[0], "opponent": key[1],
+                    "start_mode": key[2], "trace_stride": trace_stride,
+                }
+                arena = TeamArena(ArenaConfig(**values))
+                arenas[key] = arena
+                if checkpoint and (model.observation_space != arena.observation_space
+                                   or model.action_space != arena.action_space):
+                    raise ValueError("Checkpoint observation or action space does not match evaluation arena")
+                if checkpoint_manifest is not None:
+                    if (tuple(arena.observation_space.shape) != manifest.input_shape
+                            or arena.action_space.n != manifest.output_size):
+                        raise ValueError("Checkpoint manifest I/O shape does not match evaluation arena")
+            arena = arenas[key]
+            obs = arena.reset(seed=case["seed"])
+            done = False
+            while not done:
+                actions, _ = model.predict(obs, deterministic=True)
+                obs, reward, done, info = arena.step(actions)
+            metrics = dict(info["metrics"])
+            trajectory = metrics.pop("trajectory", None)
+            identity = {"evaluation_seed": case["seed"], "scenario": key[0], "opponent": key[1],
+                        "start_mode": key[2]}
+            if manifest_id is not None:
+                identity.update(case_id=case["case_id"], fixture_id=case["fixture_id"], split=case["split"])
+            rows.append({**identity, **metrics})
+            if trajectory is not None:
+                traces.append({**identity, "trajectory": trajectory})
+    finally:
+        for arena in arenas.values():
+            arena.close()
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    grouped = []
-    for scenario in scenarios:
-        for opponent in opponents:
-            group = [r for r in rows if r["scenario"] == scenario and r["opponent"] == opponent]
-            grouped.append(
-                {
-                    "scenario": scenario,
-                    "opponent": opponent,
-                    "episodes": len(group),
-                    "capture_rate": float(np.mean([r["captures"] > 0 for r in group])),
-                    "mean_reward": float(np.mean([r["episode_reward"] for r in group])),
-                    "mean_tags_received": float(np.mean([r["tags_received"] for r in group])),
-                    "mean_shield_interventions": float(
-                        np.mean([r["shield_interventions"] for r in group])
-                    ),
-                    "mean_shield_deadlocks": float(np.mean([r["shield_deadlocks"] for r in group])),
-                }
-            )
-    save_json(output.with_suffix(".summary.json"), {"policy": str(policy), "summaries": grouped})
+    grouped = summarize_evaluation_rows(rows, group_by=("scenario", "opponent", "start_mode"))
+    save_json(
+        output.with_suffix(".summary.json"),
+        {
+            "policy": policy_label,
+            "runtime_formula": runtime_formula or cfg["formula"],
+            "safety_formula": safety_formula,
+            "optimizer_updates": 0,
+            "scenario_manifest_id": manifest_id,
+            "summaries": grouped,
+        },
+    )
     if trace_output is not None:
         trace_output = Path(trace_output)
         trace_output.parent.mkdir(parents=True, exist_ok=True)

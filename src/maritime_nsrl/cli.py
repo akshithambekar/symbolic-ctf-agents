@@ -9,6 +9,7 @@ from .experiments import evaluate, evaluate_team, plot_runs, save_json
 from .training import launch_training
 from .specifications import check_artifact, compose, read_artifact
 from .translation import translate
+from .scenarios import create_scenario_manifest
 
 
 def positive_int(value):
@@ -55,6 +56,12 @@ def main():
     composition.add_argument("--mission", type=Path, required=True)
     composition.add_argument("--constraint", action="append", required=True)
     composition.add_argument("--output", type=Path, required=True)
+    manifest = commands.add_parser("scenario-manifest", help="Record a fixed-geometry simulator benchmark schedule")
+    manifest.add_argument("--output", type=Path, required=True)
+    manifest.add_argument("--arena-config", type=Path)
+    manifest.add_argument("--seed", type=int, default=10000)
+    manifest.add_argument("--count", type=positive_int, default=30)
+    manifest.add_argument("--split", choices=("development", "held_out"), default="held_out")
 
     for name in ("train", "train-team"):
         training = commands.add_parser(name)
@@ -96,6 +103,23 @@ def main():
         evaluation.add_argument("--output", type=Path, required=True)
         evaluation.add_argument("--episodes", type=positive_int, default=10)
         evaluation.add_argument("--seed", type=int, default=10000)
+        if name == "evaluate-team":
+            evaluation.add_argument(
+                "--legacy-geometries", action="store_true",
+                help="Opt into the old standard/wide/narrow research comparison",
+            )
+            evaluation.add_argument("--scenario-manifest", type=Path,
+                                    help="Replay the exact cases in a fixed-geometry benchmark manifest")
+            evaluation.add_argument("--checkpoint-manifest", type=Path,
+                                    help="Verify the hash and interface of a trusted local checkpoint")
+            evaluation.add_argument(
+                "--runtime-formula",
+                help="Monitor this LTL formula at evaluation time without PPO updates or shaping",
+            )
+            evaluation.add_argument(
+                "--safety-formula",
+                help="Enforce this separate formula with the one-step simulator shield",
+            )
 
     for name in ("watch", "replay"):
         viewer = commands.add_parser(name)
@@ -159,12 +183,28 @@ def main():
         save_json(args.output, result)
     elif args.command == "validate":
         result = check_artifact(read_artifact(args.specification)).report()
+    elif args.command == "scenario-manifest":
+        if args.output.exists():
+            parser.error(f"Output already exists: {args.output}")
+        config = json.loads(args.arena_config.read_text(encoding="utf-8")) if args.arena_config else None
+        result = create_scenario_manifest(args.seed, args.count, split=args.split, arena_config=config)
+        save_json(args.output, result)
     elif args.command in ("train", "train-team"):
         result = str(launch_training(args))
     elif args.command == "evaluate":
         result = evaluate(args.policy, args.output, args.episodes, args.seed)
     elif args.command == "evaluate-team":
-        result = evaluate_team(args.policy, args.output, args.episodes, args.seed)
+        result = evaluate_team(
+            args.policy,
+            args.output,
+            args.episodes,
+            args.seed,
+            scenarios=("standard", "wide", "narrow") if args.legacy_geometries else ("standard",),
+            runtime_formula=args.runtime_formula,
+            safety_formula=args.safety_formula,
+            scenario_manifest=args.scenario_manifest,
+            checkpoint_manifest=args.checkpoint_manifest,
+        )
     elif args.command == "plot":
         plot_runs(args.directory)
         return

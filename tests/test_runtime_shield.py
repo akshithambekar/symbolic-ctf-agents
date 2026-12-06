@@ -70,3 +70,35 @@ def test_team_arena_rejects_ungrounded_or_eventuality_shield_contracts():
         TeamArena(ArenaConfig(team_size=1, shield=True, shield_formula="G(defender_behind_center)"))
     with pytest.raises(ValueError):
         TeamArena(ArenaConfig(team_size=1, shield=True, shield_formula="F(captured)"))
+
+
+def test_frozen_policy_runs_with_runtime_safety_gate_without_learning(tmp_path):
+    import csv
+    import json
+
+    from maritime_nsrl.experiments import evaluate_team
+
+    class FrozenPolicy:
+        def predict(self, observation, deterministic=True):
+            assert deterministic
+            return [7], None
+
+    output = tmp_path / "frozen.csv"
+    summaries = evaluate_team(
+        FrozenPolicy(),
+        output,
+        episodes=1,
+        seed=13,
+        opponents=("static",),
+        scenarios=("standard",),
+        safety_formula="G(in_bounds)",
+        policy_config=ArenaConfig(team_size=1, horizon=5, formula="F(captured)"),
+    )
+
+    assert len(summaries) == 1
+    saved = json.loads(output.with_suffix(".summary.json").read_text())
+    assert saved["optimizer_updates"] == 0
+    assert saved["safety_formula"] == "G(in_bounds)"
+    with output.open(newline="", encoding="utf-8") as handle:
+        row = next(csv.DictReader(handle))
+    assert int(row["shield_predictions"]) > 0

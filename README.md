@@ -130,7 +130,8 @@ uv run --locked mctf train-team --spec runs/capture.json --output runs/team-guid
 uv run --locked mctf evaluate-team runs/team-guided/policy.zip --output runs/team-guided/evaluation.csv
 ```
 
-Team evaluation covers three arena geometries and all three defensive opponents.
+Team evaluation defaults to the fixed standard arena and the three scripted
+opponents. Use `--legacy-geometries` only to repeat earlier geometry comparisons.
 `--shield` enables the predictive bounds gate; `--role-constraint` explicitly adds
 no-tag and designated-defender constraints to the monitored mission. Those role
 constraints are not enforced by the bounds gate.
