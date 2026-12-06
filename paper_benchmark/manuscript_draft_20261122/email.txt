@@ -1,0 +1,18 @@
+Subject: LTL benchmark results and draft manuscript
+
+Hi Dr. Dasgupta,
+
+Following up on our meeting, I’m sharing the current LTL benchmark results and a five-page draft manuscript focused on the translation component.
+
+The completed CTF studies use 120 instructions, three trials, and three translator workflows per model. Our custom translator achieved 88.89% reference agreement with Nemotron Ultra and 83.33% with Super VL. The draft includes the full comparison with the LTLCodeGen CTF adapter and IBM NL2LTL, along with token usage, reported cost, latency, repairs, and failure analysis.
+
+The separate GPT-4o pilot on Drone, Cleanup, and Pick is complete: our domain-adapted translator produced 68/90 reference-equivalent outputs, compared with 67/90 for the reconstructed direct-LTL baseline. The baseline had higher final validity and fewer repairs. Both used the same frozen examples and model snapshot; the authors’ exact few-shot selection was unavailable.
+
+One clarification from our discussion: the GPT-4o pilot used direct prefix-LTL generation. Generated Python-style logic belongs to the separate CTF codegen adapter, so we cannot attribute the pilot baseline’s validity result to function generation.
+
+The additional studies remain incomplete: 978/1,080 Cohere outputs and 838/1,080 Dots outputs are saved. Cohere’s free endpoint is unavailable, and we are checking Flint as a separate candidate. These results are clearly labeled and not pooled with completed studies.
+
+The manuscript documents the design, dataset, protocol, results, and limitations. I have kept it separate from the RL training work. I would appreciate your feedback, particularly on the reference interpretations and the next evaluation steps.
+
+Thank you,
+Yahya
