@@ -68,7 +68,7 @@ def test_completed_checkpoint_resume_and_manifest_rejection(tmp_path, monkeypatc
     runner.run(runner.arguments(new_args))
     initial_state = json.loads((initialized / "state.json").read_text())
     assert initial_state["checkpoint"] is None
-    assert initial_state["best_checkpoint"] == "selected/step-000000000"
+    assert Path(initial_state["best_checkpoint"]).as_posix() == "selected/step-000000000"
     monkeypatch.setattr(runner.PPO, "learn", learn)
     runner.run(runner.arguments([*new_args, "--resume"]))
     manifest = json.loads((initialized / "manifest.json").read_text())
@@ -86,7 +86,7 @@ def test_completed_checkpoint_resume_and_manifest_rejection(tmp_path, monkeypatc
     selected = initialized_state["best_checkpoint"]
     # Neither checkpoint can reach midfield within ten seconds, so an equal
     # development score must retain the initial candidate.
-    assert selected == "selected/step-000000000"
+    assert Path(selected).as_posix() == "selected/step-000000000"
     assert initialized_state["best_score"] == [0, 0, 0]
     assert json.loads((initialized / selected / "arena_config.json").read_text())["opponent_speed"] == 1.0
 

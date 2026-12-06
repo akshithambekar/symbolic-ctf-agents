@@ -55,6 +55,13 @@ Python 3.10.20 and the simulator revision are pinned. `uv.lock` records resolved
 dependencies. The simulation install excludes the unused native MOOS bridge and
 retains the Apple Silicon SciPy constraint from our existing demo setup.
 
+The full root test suite also exercises the separate translator implementations.
+Those tests require the dependencies in `benchmarks/requirements.txt` and
+`translators/ltl_codegen/requirements.txt`, plus Spot on a POSIX platform (see
+[semantic-checker setup](benchmarks/SEMANTICS.md)). On Windows, run the
+Spot-dependent tests in WSL. Docker integration tests remain opt-in. The paper
+benchmark has its own test environment and must not be installed into the RL lock.
+
 ## Run a 1v1 experiment
 
 Translate a supported English strategy to LTL and validate the saved
@@ -187,7 +194,7 @@ uv run --locked mctf train-team --spec runs/capture.json \
   --output runs/team-mixed --team-size 3 --seed 101
 ```
 
-This mode uses the standard 160 Ã— 80 m research arena and a shared policy with
+This mode uses the standard 160 × 80 m research arena and a shared policy with
 game-state observations. The mission specification supplies the monitor for
 reporting. The policy trains on the capture reward and any configured physical
 safety penalties. The `varied` mode changes legal starting positions and

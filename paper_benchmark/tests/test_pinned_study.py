@@ -50,6 +50,8 @@ def test_freeze_instruction_identity_and_static_source():
 
 def test_frozen_dataset_if_available():
     path=Path(__file__).resolve().parents[1]/'runs/gpt4o-frozen-1118-v1/frozen.json'
+    if not path.exists():
+        path=Path(__file__).resolve().parents[2]/'research_results/2026-12-06/readable/gpt4o-frozen-1118-v1/frozen.json'
     if not path.exists():pytest.skip('Private downloaded dataset is not bundled')
     data=json.loads(path.read_text(encoding='utf-8'))
     assert len(data['items'])==90

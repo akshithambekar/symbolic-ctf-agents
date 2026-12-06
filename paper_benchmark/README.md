@@ -2,8 +2,11 @@
 
 The additive [candidate study](study/README.md) contains 120 instructions,
 source citations, separate development/test-candidate families, independent
-review worksheets, and a proposed publication protocol. It has not replaced
-the frozen benchmark or been run as a new measured comparison.
+review worksheets, and a proposed publication protocol. Completed NVIDIA studies,
+partial Cohere/Dots studies, raw outputs, usage audits, and the separate GPT-4o
+pilot are preserved in the [research evidence snapshot](../research_results/2026-12-06/README.md).
+Reference review remains pending. These studies do not replace the original
+40-instruction frozen benchmark described below.
 
 This branch restores the exact local benchmark reported in **Evaluating
 Neuro-Symbolic Reinforcement Learning in Maritime Capture-the-Flag**, Table 3.
