@@ -46,3 +46,13 @@ def test_reproducible_and_rejects_corrupt_trace(tmp_path):
     b.write_text("\n".join(map(json.dumps, rows)))
     with pytest.raises(ValueError, match="agent IDs"):
         load_trace(b)
+
+
+@pytest.mark.parametrize("counter", ["agent_collisions", "tags", "grabs", "captures"])
+def test_cross_check_observed_events(tmp_path, counter):
+    path = tmp_path / "trace.jsonl"
+    record(path, "separated", 42, 2)
+    rows = load_trace(path)
+    rows[-1][counter][0] += 1
+    with pytest.raises(ValueError, match="step 2"):
+        list(extract(rows))

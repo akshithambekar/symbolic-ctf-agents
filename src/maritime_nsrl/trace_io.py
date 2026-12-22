@@ -114,6 +114,7 @@ def extract(rows):
     """Derive propositions from raw observations, retaining event attribution for audit."""
     radii = rows[0]["config"]["radii"]
     previous = rows[0]
+    previous_pairs = set()
     for row in rows:
         own = row["agent_on_sides"]
         before = previous["agent_on_sides"]
@@ -121,11 +122,19 @@ def extract(rows):
         pos = row["agent_position"]
         collisions = [(i, j) for i, j in combinations(range(6), 2)
                       if dist(pos[i], pos[j]) <= radii[i] + radii[j]]
+        new_pairs = set(collisions) - previous_pairs
+        if row["step"]:
+            for i in range(6):
+                observed = row["agent_collisions"][i] - previous["agent_collisions"][i]
+                if observed != sum(i in pair for pair in new_pairs):
+                    raise ValueError(f"collision count mismatch at step {row['step']}")
+        previous_pairs = set(collisions)
         grabs = [i for i in range(6) if row["after_pickup"][i]
                  and not previous["agent_has_flag"][i]]
         captures = [i for i in range(6) if row["after_pickup"][i] and own[i]
                     and not flags[i] and i not in row["agent_made_tag"]]
-        for key, events in (("grabs", grabs), ("captures", captures)):
+        taggers = [i for i, target in enumerate(row["agent_made_tag"]) if target is not None]
+        for key, events in (("grabs", grabs), ("captures", captures), ("tags", taggers)):
             for team in (0, 1):
                 if row[key][team] - previous[key][team] != sum(i // 3 == team for i in events):
                     raise ValueError(f"{key} disagree with simulator at step {row['step']}")
