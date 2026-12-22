@@ -24,6 +24,11 @@ improves performance. In particular, reliable captures against a full-speed
 reactive opponent remain an open problem. See [research progress](docs/PROGRESS.md)
 and the [RL pipeline guide](docs/RL_PIPELINE.md) for scope and known limits.
 
+## Scripted 3v3 experiments
+
+[Run the trace validation pilot](docs/TRACE_VALIDATION.md) to record scripted
+episodes, inspect event timelines and compare finite-trace LTL formulas offline.
+
 ## Translator benchmarks and research evidence
 
 The [paper benchmark](paper_benchmark/README.md) preserves the original CTF
