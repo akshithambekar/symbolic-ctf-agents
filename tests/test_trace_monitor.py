@@ -44,6 +44,7 @@ def test_inactive_reference_is_separate_from_missing_or_rejected_candidates():
     assert results["R5"]["reference"] == "reject"
     assert results["R5"]["agreement"] is True
     assert results["R6"]["agreement"] is False
+    assert results["R6"]["candidate"] == "translated"
 
 
 def test_comparison_uses_the_same_trace():

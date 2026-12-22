@@ -110,6 +110,8 @@ def evaluate(rows, candidates=None):
         if rule in candidates:
             try:
                 candidate, candidate_failure = _verdict(candidates[rule], trace)
+                if reference == "reject" and candidate != "reject":
+                    candidate, candidate_failure = "translated", None
             except ValueError as exc:
                 candidate, diagnostic = "invalid", str(exc)
 
