@@ -18,7 +18,19 @@ SCENARIOS = {
     "guard": ("R5", None),
     "frequent_tags": ("R6", None),
     "boundary": ("boundary", False),
+    # Discriminating scenarios. Each one separates the reference from a wrong
+    # candidate that the original eleven scenarios score as agreeing. They need
+    # a longer horizon because they cross midfield more than once.
+    "return_then_grab": ("R3", False),
+    "teammate_carries": ("R3", False),
+    "forward_empty": ("R1", True),
+    "withdraw_then_tagged": ("R4", False),
 }
+
+# Scenarios that need more than the default 90 s to complete their legs.
+LONG_SCENARIOS = frozenset({
+    "return_then_grab", "teammate_carries", "withdraw_then_tagged",
+})
 
 
 class TraceEnv(pyquaticus_v0.PyQuaticusEnv):
@@ -60,6 +72,13 @@ def reset(env, scenario, seed):
         red[0] = [86, 40]
     elif scenario == "guard":
         blue[1] = [20, 34]
+    elif scenario == "withdraw_then_tagged":
+        red[0] = [125, 40]
+    elif scenario == "teammate_carries":
+        # Blue 1 takes the proven centre lane to the enemy flag so that the
+        # team carries while Blue 0, offset above it, never grabs.
+        blue[0] = [35, 55]
+        blue[1] = [35, 40]
     positions = np.array(blue + red, dtype=float)
     positions[:, 0] += np.random.default_rng(seed).uniform(-2, 2, size=6)
     init = {
@@ -94,6 +113,27 @@ def actions(env, scenario):
         targets[2] = (60, 40) if scenario == "collision" else (60, 62)
     elif scenario == "boundary":
         targets[2] = (35, 100)
+    elif scenario == "return_then_grab":
+        # Cross, come home empty-handed, then go back and grab. The reference
+        # fails at the return; "eventually grab" does not.
+        now = env.current_time
+        targets[0] = (120, 40) if now < 35 else (blue_flag if now < 48 else red_flag)
+    elif scenario == "teammate_carries":
+        # Blue 1 carries while Blue 0 crosses and returns without grabbing, so
+        # team possession is true but Blue 0 never picks anything up.
+        targets[1] = blue_flag if state["grabs"][0] else red_flag
+        targets[0] = (100, 55) if env.current_time < 65 else blue_flag
+    elif scenario == "forward_empty":
+        # Both escorts leave the home half while nobody carries, then come back
+        # before Blue 0 grabs. The reference is satisfied because coverage is
+        # only required while carrying; "always covered" is not.
+        targets[0] = blue_flag if state["grabs"][0] else red_flag
+        ahead = env.current_time < 32
+        targets[1] = (100, 18) if ahead else blue_flag
+        targets[2] = (100, 62) if ahead else blue_flag
+    elif scenario == "withdraw_then_tagged":
+        now = env.current_time
+        targets[3] = blue_flag if now < 32 else (red_flag if now < 48 else blue_flag)
     else:
         raise ValueError(f"Unknown trace scenario: {scenario}")
     return {agent: steer(env, i, targets[i]) for i, agent in enumerate(env.agents)}
