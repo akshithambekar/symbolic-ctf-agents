@@ -55,8 +55,15 @@ def normalize_output(value):
     return value
 
 
-def equivalence(left, right, max_pairs=65_536):
-    a, b = compile_ltlf(left), compile_ltlf(right)
+def equivalence(left, right, max_pairs=65_536, allowed_propositions = None):
+    a = compile_ltlf(
+        left,
+        allowed_propositions=allowed_propositions
+    )
+    b = compile_ltlf(
+        right,
+        allowed_propositions=allowed_propositions
+    )
     names = sorted(set(a.propositions) | set(b.propositions))
     alphabet = [frozenset(p for i, p in enumerate(names) if mask & (1 << i))
                 for mask in range(1 << len(names))]
@@ -86,7 +93,8 @@ def equivalence(left, right, max_pairs=65_536):
             "left_only": left_only, "right_only": right_only, "exhaustive": True}
 
 
-def score(item, formula=None, explicit_rejection=False, infrastructure_error=False):
+def score(item, formula=None, explicit_rejection=False,
+          infrastructure_error=False, allowed_propositions=CTF_AP):
     result = {"syntax_valid": False, "supported_predicates": None,
               "unsupported_predicates": [], "compilable": False,
               "semantic_correctness": None, "ordering_preserved": None,
@@ -102,17 +110,17 @@ def score(item, formula=None, explicit_rejection=False, infrastructure_error=Fal
     try:
         normalized = normalize_output(formula)
         result.update(normalized_ltl=normalized, syntax_valid=True)
-        unsupported = sorted(atoms(PARSER.parse(normalized)) - CTF_AP)
+        unsupported = sorted(atoms(PARSER.parse(normalized)) - allowed_propositions)
         result.update(supported_predicates=not unsupported,
                       unsupported_predicates=unsupported)
         if unsupported:
             return {**result, "reason": "Unsupported predicates"}
-        result["compilation"] = compile_ltlf(normalized).report()
+        result["compilation"] = compile_ltlf(normalized, allowed_propositions=allowed_propositions).report()
         result["compilable"] = True
         if item["reference_ltl"] is None:
             return {**result, "score": "Incorrect", "semantic_correctness": False,
                     "reason": "Invented a precise formula for unsupported or ambiguous intent"}
-        comparison = equivalence(normalized, item["reference_ltl"])
+        comparison = equivalence(normalized, item["reference_ltl"], allowed_propositions = allowed_propositions)
         result["comparison"] = comparison
         result["semantic_correctness"] = comparison["equivalent"]
         if item.get("ordering_sensitive"):
@@ -120,7 +128,8 @@ def score(item, formula=None, explicit_rejection=False, infrastructure_error=Fal
         if comparison["equivalent"]:
             result.update(score="Correct", human_review_required=False)
         elif comparison["left_only"] is None or comparison["right_only"] is None:
-            tautology = equivalence(normalized, "captured | !captured")["equivalent"]
+            predicate = sorted(allowed_propositions)[0]
+            tautology = equivalence(normalized, f"{predicate} | !{predicate}", allowed_propositions=allowed_propositions)["equivalent"]
             result.update(score="Incorrect" if tautology else "Partially correct",
                           reason="Tautology adds no obligation" if tautology else
                           "Strict strengthening or weakening; provisional human review")
