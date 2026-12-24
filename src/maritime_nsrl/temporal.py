@@ -128,14 +128,15 @@ class Automaton:
 
 
 @lru_cache(maxsize=64)
-def compile_ltlf(formula, max_states=256):
+def compile_ltlf(formula, max_states=256, allowed_propositions=None):
     if not isinstance(formula, str) or not 0 < len(formula) <= 2000:
         raise ValueError("Formula length must be 1..2000")
     try:
         tree = PARSER.parse(formula)
         names = tuple(sorted(atoms(tree)))
-        if set(names) - AP:
-            raise ValueError(f"Unknown propositions: {set(names) - AP}")
+        vocabulary = AP if allowed_propositions is None else allowed_propositions
+        unknown = set(names) - vocabulary
+        if unknown: raise ValueError(f"Unknown propositions: {sorted(unknown)}")
         first = normalize(tree)
     except Exception as exc:
         raise ValueError(f"Cannot parse formula: {exc}") from exc
