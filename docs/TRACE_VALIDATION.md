@@ -41,8 +41,9 @@ approved. The shipped references are drafts.
 
 The next command sends the prompt, glossary, and each instruction to OpenRouter.
 Export `OPENROUTER_API_KEY` in the shell first. The example selects the free
-Lightning model explicitly. The custom translator allows up to three calls per
-instruction, including repairs.
+Lightning model explicitly. For this endpoint the runner disables reasoning and
+limits each response to 512 tokens. The custom translator allows up to three
+calls per instruction, including repairs. It saves after each completed rule.
 
 ```sh
 .venv/bin/python -m maritime_nsrl.trace_translate runs/pilot --model nvidia/nemotron-3.5-lightning:free

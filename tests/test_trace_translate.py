@@ -78,3 +78,26 @@ def test_glossary_and_formula_validation():
     assert validate_formula("G(grab -> X(home))").propositions == ("grab", "home")
     with pytest.raises(ValueError, match="Endpoint"):
         generate(data(), base_url="https://user:secret@example.com")
+
+
+def test_cli_preserves_completed_rules_after_interruption(tmp_path, monkeypatch):
+    from maritime_nsrl.trace_translate import main
+
+    (tmp_path / "instructions.json").write_text(json.dumps(data()))
+    monkeypatch.setenv("OPENROUTER_API_KEY", "secret-token")
+    responses = iter([Response('{"ltl":"G(in_field)"}')])
+
+    def post(*args, **kwargs):
+        return next(responses)
+
+    monkeypatch.setattr(requests, "post", post)
+    with pytest.raises(StopIteration):
+        main([str(tmp_path), "--model", "nvidia/nemotron-3.5-lightning:free"])
+    assert json.loads((tmp_path / "candidates.json").read_text()) == {"R1": "G(in_field)"}
+    rules = json.loads((tmp_path / "translation.json").read_text())["rules"]
+    assert list(rules) == ["R1"]
+    request = rules["R1"]["attempts"][0]["request"]
+    assert request["max_tokens"] == 512
+    assert request["reasoning"] == {"enabled": False}
+    with pytest.raises(SystemExit):
+        main([str(tmp_path)])

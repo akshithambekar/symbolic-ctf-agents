@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from urllib.parse import urlsplit
 
 from lark import UnexpectedInput
@@ -60,7 +61,7 @@ def redact(value, secret):
     return value
 
 
-def generate(data, model=MODEL, base_url=ENDPOINT, key=None, post=None):
+def generate(data, model=MODEL, base_url=ENDPOINT, key=None, post=None, checkpoint=None):
     """Omit failed requests and reserve JSON null for explicit rejections."""
     instructions = data["instructions"]
     glossary = data["glossary"]
@@ -73,11 +74,14 @@ def generate(data, model=MODEL, base_url=ENDPOINT, key=None, post=None):
             or url.username or url.password or url.query or url.fragment):
         raise ValueError("Endpoint must be an HTTP URL without credentials, query or fragment")
     candidates, records = {}, {}
+    audit = {"model": model, "endpoint": base_url, "system_prompt": SYSTEM, "rules": records}
     send = post or requests.post
     for rule, instruction in instructions.items():
         attempts = []
 
         def capture(url, **kwargs):
+            if model == "nvidia/nemotron-3.5-lightning:free" and base_url == ENDPOINT:
+                kwargs["json"].update(max_tokens=512, reasoning={"enabled": False})
             # Headers carry credentials and are never recorded.
             record = {"request": deepcopy(kwargs["json"]), "status": None, "response": None}
             attempts.append(record)
@@ -114,7 +118,8 @@ def generate(data, model=MODEL, base_url=ENDPOINT, key=None, post=None):
             record["status"] = "error"
             # HTTP exception strings can include provider URLs and credentials.
             record["error"] = type(exc).__name__ if isinstance(exc, requests.RequestException) else str(exc)
-    audit = {"model": model, "endpoint": base_url, "system_prompt": SYSTEM, "rules": records}
+        if checkpoint:
+            checkpoint(rule, redact(candidates, key), redact(audit, key))
     return redact(candidates, key), redact(audit, key)
 
 
@@ -133,11 +138,19 @@ def main(argv=None):
     if not key:
         parser.error(f"set {key_name} before running")
     data = json.loads((args.run / "instructions.json").read_text())
-    candidates, audit = generate(data, args.model, args.base_url, key)
-    for path, value in ((audit_path, audit), (candidates_path, candidates)):
-        with path.open("x") as stream:
-            json.dump(value, stream, indent=2, allow_nan=False)
-            stream.write("\n")
+
+    def checkpoint(rule, candidates, audit):
+        if len(audit["rules"]) == 1:
+            audit_path.touch(exist_ok=False)
+            candidates_path.touch(exist_ok=False)
+        for path, value in ((audit_path, audit), (candidates_path, candidates)):
+            with NamedTemporaryFile("w", dir=path.parent, delete=False) as stream:
+                json.dump(value, stream, indent=2, allow_nan=False)
+                stream.write("\n")
+            Path(stream.name).replace(path)
+        print(f"{rule} {audit['rules'][rule]['status']}", flush=True)
+
+    candidates, _ = generate(data, args.model, args.base_url, key, checkpoint=checkpoint)
     print(f"Saved {len(candidates)}/6 candidates to {candidates_path}")
     print(f"Translation audit: {audit_path}")
     if len(candidates) != len(INSTRUCTIONS):
