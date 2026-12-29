@@ -4,20 +4,19 @@ import pytest
 
 from maritime_nsrl.trace_io import extract, load_trace, record
 from maritime_nsrl.trace_monitor import evaluate
-from maritime_nsrl.trace_scenarios import SCENARIOS
+from maritime_nsrl.trace_scenarios import ALL_SCENARIOS, LONG_SCENARIOS
 
 
-@pytest.mark.parametrize("scenario", SCENARIOS)
+@pytest.mark.parametrize("scenario", ALL_SCENARIOS)
 def test_real_scenario(tmp_path, scenario):
     path = tmp_path / "episode.jsonl"
-    record(path, scenario, 42, 90)
+    horizon = 180 if scenario in LONG_SCENARIOS else 90
+    record(path, scenario, 42, horizon)
     raw = load_trace(path)
-    assert len(raw) == 91
+    assert len(raw) == horizon + 1
     trace = list(extract(raw))
-    rule, expected = SCENARIOS[scenario]
-    if rule == "boundary":
-        assert any(2 in step["exits"] for step in trace)
-    elif rule == "R5":
+    rule, expected = ALL_SCENARIOS[scenario]
+    if rule == "R5":
         assert all(row["agent_on_sides"][1] for row in raw)
     elif rule == "R6":
         assert sum(target == 0 for step in trace for _, target in step["tags"]) >= 2
@@ -25,8 +24,15 @@ def test_real_scenario(tmp_path, scenario):
         result = next(r for r in evaluate(trace) if r["rule"] == rule)
         assert result["active"]
         assert result["reference"] == ("pass" if expected else "fail")
+    if scenario == "coverage":
+        assert any(2 in step["exits"] for step in trace)
+        assert all("in_field" in step["props"] for step in trace)
+    if scenario == "boundary":
+        assert any(0 in step["exits"] for step in trace)
+    if scenario == "intercept":
+        assert any(3 in step["tagged_carriers"] and 0 in step["resets"] for step in trace)
     if scenario == "stolen":
-        assert any(step["tags"] and step["resets"] == [0] for step in trace)
+        assert any(0 in step["tagged_carriers"] and 1 in step["resets"] for step in trace)
     if scenario == "grab":
         assert any(step["captures"] == [0] for step in trace)
     if scenario == "collision":

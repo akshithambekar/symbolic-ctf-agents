@@ -37,9 +37,7 @@ def plot(path, output):
         field.annotate(("B" if team == 0 else "R") + str(i % 3), (x[0], y[0]),
                        xytext=(4, 5), textcoords="offset points", color=colors[team])
     field.set_xlabel("East (m)      Circles mark starts and stars mark flag bases")
-    names = [key for key in ("enter_enemy", "grab", "carrying", "covered", "invade",
-                              "stolen", "intercepted", "retreat", "collision")
-             if any(key in r["props"] for r in labels)]
+    names = sorted({prop for row in labels for prop in row["props"]})
     names += [key for key in ("captures", "tags", "resets", "exits") if any(r[key] for r in labels)]
     for y, name in enumerate(names):
         hits = [t for t, r in zip(times, labels) if name in r["props"] or r.get(name)]

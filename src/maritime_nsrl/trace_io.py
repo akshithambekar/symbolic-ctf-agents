@@ -117,7 +117,6 @@ def extract(rows):
     previous_pairs = set()
     for row in rows:
         own = row["agent_on_sides"]
-        before = previous["agent_on_sides"]
         flags = row["agent_has_flag"]
         pos = row["agent_position"]
         collisions = [(i, j) for i, j in combinations(range(6), 2)
@@ -134,29 +133,35 @@ def extract(rows):
         captures = [i for i in range(6) if row["after_pickup"][i] and own[i]
                     and not flags[i] and i not in row["agent_made_tag"]]
         taggers = [i for i, target in enumerate(row["agent_made_tag"]) if target is not None]
+        tagged_carriers = [
+            target for target in row["agent_made_tag"]
+            if target is not None and row["after_pickup"][target]
+        ]
         for key, events in (("grabs", grabs), ("captures", captures), ("tags", taggers)):
             for team in (0, 1):
                 if row[key][team] - previous[key][team] != sum(i // 3 == team for i in events):
                     raise ValueError(f"{key} disagree with simulator at step {row['step']}")
-        props = dict(
-            carrying=any(flags[:3]),
-            covered=any(own[i] and not flags[i] for i in range(3)),
-            collision=bool(collisions),
-            enter_enemy=before[0] and not own[0],
-            home=own[0],
-            grab=0 in grabs,
-            invade=before[3] and not own[3],
-            retreat=not before[3] and own[3],
-            stolen=3 in grabs,
-            intercepted=3 in row["agent_made_tag"][:3],
-        )
-        resets = [1 - i // 3 for i in range(6) if not flags[i]
-                  and (previous["agent_has_flag"][i] or row["after_pickup"][i])]
-        for team in resets:
-            if row["flag_position"][team] != rows[0]["config"]["bases"][team]:
+        props = dict(in_field=not row["agent_oob"][0], collision=bool(collisions),
+                     home=own[0], grab=0 in grabs)
+        for team, name in enumerate(("blue", "red")):
+            props[f"carrier_tagged_{name}"] = any(i // 3 == team for i in tagged_carriers)
+            members = slice(3 * team, 3 * team + 3)
+            props[f"flag_lost_{name}"] = any(row["after_pickup"][members]) and not any(flags[members])
+            flag_team = 1 - team
+            props[f"flag_at_base_{name}"] = (
+                row["flag_position"][flag_team] == rows[0]["config"]["bases"][flag_team]
+            )
+        released = [1 - i // 3 for i in range(6) if not flags[i]
+                    and (previous["agent_has_flag"][i] or row["after_pickup"][i])]
+        for team in released:
+            if (row["flag_position"][team] != rows[0]["config"]["bases"][team]
+                    and not any(1 - i // 3 == team for i in tagged_carriers)):
                 raise ValueError(f"flag reset away from base at step {row['step']}")
+        resets = [team for team in released
+                  if row["flag_position"][team] == rows[0]["config"]["bases"][team]]
         yield dict(step=row["step"], props=[p for p, value in props.items() if value],
                    grabs=grabs, captures=captures, resets=resets, collisions=collisions,
+                   tagged_carriers=tagged_carriers,
                    tags=[(i, j) for i, j in enumerate(row["agent_made_tag"]) if j is not None],
                    exits=[i for i in range(6) if row["agent_oob"][i]
                           and not previous["agent_oob"][i]])

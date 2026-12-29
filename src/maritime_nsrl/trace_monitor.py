@@ -9,30 +9,31 @@ from .logic import PARSER, atoms
 from .temporal import FALSE, accepts_empty, normalize, progress
 
 INSTRUCTIONS = {
-    "R1": "While a teammate carries the opponent's flag, at least one other teammate "
-          "must remain in the home half.",
+    "R1": "Blue agent 0 must never leave the playing field.",
     "R2": "Never come within the collision radius of another agent.",
-    "R3": "After entering enemy territory, grab the opponent's flag before returning home.",
-    "R4": "After an opponent enters our territory, tag them before they grab our flag.",
+    "R3": "Blue agent 0 must grab the opponent's flag and then return to the home half.",
+    "R4": "Whenever a carrier is tagged, they must lose possession and the carried flag "
+          "must return to base in that simulator step.",
     "R5": "Keep a defender near the base.",
     "R6": "Do not get tagged too often.",
 }
 
 PROPOSITIONS = frozenset({
-    "carrying", "covered", "collision", "enter_enemy", "home",
-    "grab", "invade", "stolen", "intercepted", "retreat",
+    "in_field", "collision", "home", "grab",
+    "carrier_tagged_blue", "flag_lost_blue", "flag_at_base_blue",
+    "carrier_tagged_red", "flag_lost_red", "flag_at_base_red",
 })
 
-# Strong until includes its endpoint. Exclude grabs on the interception step too.
 REFERENCES = {
-    "R1": "G(carrying -> covered)",
+    "R1": "G(in_field)",
     "R2": "G(!collision)",
-    "R3": "G(enter_enemy -> (!home U grab))",
-    "R4": "G(invade -> ((!stolen & !retreat) U (intercepted & !stolen & !retreat)))",
+    "R3": "F(grab & X(F(home)))",
+    "R4": "G((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_blue)) & "
+          "(carrier_tagged_red -> (flag_lost_red & flag_at_base_red)))",
     "R5": None,
     "R6": None,
 }
-TRIGGERS = {"R1": "carrying", "R3": "enter_enemy", "R4": "invade"}
+TRIGGERS = {"R4": ("carrier_tagged_blue", "carrier_tagged_red")}
 
 
 def _verdict(formula, trace):
@@ -61,14 +62,20 @@ def _verdict(formula, trace):
 def equivalent(reference, candidate):
     """Compare all nonempty finite words over the joint Boolean vocabulary."""
     pair = tuple(normalize(PARSER.parse(f)) for f in (reference, candidate))
+    if pair[0] == pair[1]:
+        return True
     names = sorted(atoms(PARSER.parse(reference)) | atoms(PARSER.parse(candidate)))
     alphabet = [frozenset(n for n, b in zip(names, bits) if b)
                 for bits in product((False, True), repeat=len(names))]
     pending = [pair]
     seen = {pair}
+    transitions = 0
     while pending:
         left, right = pending.pop()
         for labels in alphabet:
+            transitions += 1
+            if transitions > 20000:
+                return None
             a, b = progress(left, labels), progress(right, labels)
             if accepts_empty(a) != accepts_empty(b):
                 return False
@@ -103,7 +110,7 @@ def evaluate(rows, candidates=None):
     results = []
     for rule, formula in REFERENCES.items():
         trigger = TRIGGERS.get(rule)
-        active = trigger is None or any(trigger in labels for labels in trace)
+        active = trigger is None or any(t in labels for labels in trace for t in trigger)
         reference, reference_failure = _verdict(formula, trace)
         candidate, candidate_failure = "missing", None
         diagnostic = ""
