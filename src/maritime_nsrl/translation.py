@@ -37,7 +37,9 @@ If the requested meaning cannot be expressed exactly in this fragment, return
 {"error":"explanation"}. Never silently weaken an unsupported instruction."""
 
 
-def translate(text, backend="offline", model=None, base_url=None, logic_backend="fragment"):
+def translate(text, backend="offline", model=None, base_url=None, logic_backend="fragment", *,
+              system_prompt=None, formula_validator=None, post=None, allow_rejection=False,
+              api_key=None):
     if logic_backend == "dfa":
         from .temporal import compile_ltlf
 
@@ -57,6 +59,10 @@ If intent is ambiguous or cannot be expressed, return {"error":"explanation"}.""
         validate_formula, system = validate, SYSTEM
     else:
         raise ValueError("Unknown logic backend")
+    if system_prompt is not None:
+        system = system_prompt
+    if formula_validator is not None:
+        validate_formula = formula_validator
     attempts = []
     if backend == "offline":
         clauses = [x.strip().lower() for x in text.strip().split(".") if x.strip()]
@@ -80,11 +86,11 @@ If intent is ambiguous or cannot be expressed, return {"error":"explanation"}.""
         if not model:
             raise ValueError("Specify --model for the LLM backend")
         url = (base_url or os.environ.get("LTL_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
-        key = os.environ.get("LTL_API_KEY")
+        key = api_key or os.environ.get("LTL_API_KEY")
         headers = {"Authorization": f"Bearer {key}"} if key else {}
         messages = [{"role": "system", "content": system}, {"role": "user", "content": text}]
         for attempt in range(3):
-            response = requests.post(
+            response = (post or requests.post)(
                 url + "/chat/completions",
                 headers=headers,
                 json={"model": model, "messages": messages},
@@ -94,7 +100,14 @@ If intent is ambiguous or cannot be expressed, return {"error":"explanation"}.""
             raw = response.json()["choices"][0]["message"]["content"]
             try:
                 data = json.loads(raw)
+                if allow_rejection and (not isinstance(data, dict) or
+                                        set(data) not in ({"ltl"}, {"error"})):
+                    raise ValueError("Expected exactly one ltl or error field")
                 if "error" in data:
+                    if allow_rejection and isinstance(data["error"], str) and data["error"].strip():
+                        attempts.append({"response": raw, "valid": True})
+                        spec = None
+                        break
                     raise ValueError(data["error"])
                 spec = validate_formula(data["ltl"])
                 attempts.append({"response": raw, "valid": True})
@@ -117,8 +130,8 @@ If intent is ambiguous or cannot be expressed, return {"error":"explanation"}.""
         "backend": backend,
         "model": model,
         "logic_backend": logic_backend,
-        "ltl": spec.formula,
-        "validation": spec.report(),
+        "ltl": spec.formula if spec is not None else None,
+        "validation": spec.report() if spec is not None else None,
         "attempts": attempts,
     }
 
