@@ -1,3 +1,5 @@
+> Historical pilot at commit `26519be`. These commands and the linked design PDF use the earlier rule set. Follow the [current six-rule experiment](TRACE_VALIDATION.md) for new runs.
+
 # MCTF trace validation: what we built and how to demonstrate it
 
 **The question for the demo is whether a late tag counts as a successful defense.** Red enters Blue territory, steals the flag, and then gets tagged. A rule that asks for an eventual tag passes. A rule that requires a tag before theft fails. We can show exactly where the two interpretations diverge using the same recorded game.

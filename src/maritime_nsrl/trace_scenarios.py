@@ -8,17 +8,26 @@ from .opponents import steer
 
 SCENARIOS = {
     "coverage": ("R1", True),
-    "abandoned": ("R1", False),
+    "boundary": ("R1", False),
     "separated": ("R2", True),
     "collision": ("R2", False),
     "grab": ("R3", True),
     "retreat": ("R3", False),
     "intercept": ("R4", True),
-    "stolen": ("R4", False),
+    "stolen": ("R4", True),
     "guard": ("R5", None),
     "frequent_tags": ("R6", None),
-    "boundary": ("boundary", False),
 }
+
+# Optional scenarios adapted from the discriminating scenario study.
+CALIBRATION = {
+    "return_then_grab": ("R3", True),
+    "teammate_carries": ("R3", False),
+    "forward_empty": ("R1", True),
+    "withdraw_then_tagged": ("R4", True),
+}
+ALL_SCENARIOS = SCENARIOS | CALIBRATION
+LONG_SCENARIOS = frozenset({"return_then_grab", "teammate_carries", "withdraw_then_tagged"})
 
 
 class TraceEnv(pyquaticus_v0.PyQuaticusEnv):
@@ -47,14 +56,15 @@ def make_env(horizon):
 
 def reset(env, scenario, seed):
     """Vary the starting distances slightly without changing the approach lanes."""
-    if scenario not in SCENARIOS:
+    if scenario not in ALL_SCENARIOS:
         raise ValueError(f"Unknown trace scenario: {scenario}")
     blue = [[35, 40], [35, 18], [35, 62]]
     red = [[125, 8], [125, 24], [125, 62]]
-    if scenario in ("intercept", "stolen"):
+    if scenario in ("intercept", "withdraw_then_tagged"):
         red[0] = [125, 40]
-        if scenario == "stolen":
-            blue[0] = [35, 53]
+        blue[0] = [65, 60]
+    elif scenario == "stolen":
+        red[0] = [95, 60]
     elif scenario == "frequent_tags":
         blue[0] = [60, 40]
         red[0] = [86, 40]
@@ -75,25 +85,43 @@ def actions(env, scenario):
     state = env.state
     targets = [None] * 6
     blue_flag, red_flag = state["flag_home"]
-    if scenario in ("coverage", "abandoned", "grab"):
+    if scenario == "coverage":
+        targets[2] = (35, 100)
+    elif scenario == "boundary":
+        targets[0] = (35, 100)
+    elif scenario == "grab":
         targets[0] = blue_flag if state["grabs"][0] else red_flag
-        if scenario in ("coverage", "abandoned"):
-            targets[2] = (95, 62)
-        if scenario == "abandoned":
-            targets[1] = (95, 18)
     elif scenario in ("guard", "frequent_tags"):
         targets[0] = red_flag
     elif scenario == "retreat":
         targets[0] = (100, 40) if env.current_time < 35 else blue_flag
-    elif scenario in ("intercept", "stolen"):
+    elif scenario == "intercept":
         targets[3] = red_flag if state["grabs"][1] else blue_flag
         if state["agent_has_flag"][3]:
             targets[0] = state["agent_position"][3]
+    elif scenario == "stolen":
+        targets[0] = blue_flag if state["grabs"][0] else red_flag
+        if state["agent_has_flag"][0]:
+            targets[3] = state["agent_position"][0]
     elif scenario in ("separated", "collision"):
         targets[1] = (60, 40) if scenario == "collision" else (60, 18)
         targets[2] = (60, 40) if scenario == "collision" else (60, 62)
-    elif scenario == "boundary":
-        targets[2] = (35, 100)
+    elif scenario == "return_then_grab":
+        now = env.current_time
+        targets[0] = (120, 40) if now < 35 else (blue_flag if now < 48 or state["grabs"][0] else red_flag)
+    elif scenario == "teammate_carries":
+        targets[1] = blue_flag if state["grabs"][0] else red_flag
+        targets[0] = (100, 55) if env.current_time < 65 else blue_flag
+    elif scenario == "forward_empty":
+        targets[0] = blue_flag if state["grabs"][0] else red_flag
+        ahead = env.current_time < 32
+        targets[1] = (100, 18) if ahead else blue_flag
+        targets[2] = (100, 62) if ahead else blue_flag
+    elif scenario == "withdraw_then_tagged":
+        now = env.current_time
+        targets[3] = blue_flag if now < 32 else (red_flag if now < 48 else blue_flag)
+        if state["agent_has_flag"][3]:
+            targets[0] = state["agent_position"][3]
     else:
         raise ValueError(f"Unknown trace scenario: {scenario}")
     return {agent: steer(env, i, targets[i]) for i, agent in enumerate(env.agents)}

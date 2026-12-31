@@ -1,90 +1,86 @@
-# Scripted MCTF trace validation
+# Run the six-rule MCTF experiment
 
-Run the pilot from the repository root with the project's Python 3.10 environment.
-The scripts use six waypoint controllers. They need no PPO checkpoint, model API, or GPU.
+Use Python 3.10 from the repository root. Each command that creates a run or
+report needs a fresh output path. The simulator uses scripted 3v3 waypoint
+controllers. No checkpoint, training, or action filtering is involved.
+
+## Record the baseline
 
 ```sh
-uv sync
+uv sync --locked
 .venv/bin/python -m maritime_nsrl.trace_experiment runs/pilot --seeds 0 1 42
 .venv/bin/python -m maritime_nsrl.trace_plot runs/pilot/raw/stolen-42.jsonl runs/pilot/stolen.png
 ```
 
-Choose a fresh output path for each run. To inspect one pair, add
-`--scenarios intercept stolen`. The default horizon is 90 simulated seconds.
-Shorter horizons can prevent a trigger or leave an obligation pending. If a
-scenario misses its target, the command saves the report and exits with an error.
+Ten scenarios and three seeds give 30 episodes. A seed shifts starting positions
+along fixed lanes. A scenario check verifies that the script produced its target.
+An episode can still violate other rules. Runs from the earlier pilot use different
+rules and cannot be replayed as this suite.
 
-## What each scenario exercises
-
-These interpretations are drafts for independent review under work plan §1.2.
-The experiment observes gameplay offline. It never masks actions.
-
-| Rule | Condition | Scripts |
+| Rule | Draft interpretation | What to inspect |
 | --- | --- | --- |
-| R1, safety | Whenever Blue carries Red's flag, at least one other Blue agent must be in the home half. | `coverage` leaves a teammate home. In `abandoned` both cross midfield. |
-| R2, safety | All 15 agent pairs must stay farther apart than the sum of their radii, currently 4 m. | `separated` uses parallel lanes. In `collision` two boats converge. |
-| R3, transition | On every entry into Red territory, Blue 0 must grab the Red flag before returning home. | `grab` continues to the flag. In `retreat` the attacker turns back early. |
-| R4, transition | On every incursion by Red 0, Blue must tag that agent before it grabs the Blue flag or retreats. | `intercept` blocks the approach. In `stolen` a defender tags the carrier after the grab. |
-| R5, rejection | “Keep a defender near the base” lacks a defined role and distance. | `guard` stations Blue 1 near base. |
-| R6, rejection | “Do not get tagged too often” lacks a threshold and time window. | `frequent_tags` repeatedly sends Blue 0 into a defender. |
+| R1 | Blue 0 stays in bounds at every recorded step. | In `boundary` Blue 0 leaves. In `coverage` Blue 2 leaves while Blue 0 stays inside. |
+| R2 | Every pair stays farther apart than the sum of its radii. Equality counts as collision. | Compare `collision` with `separated` across all 15 pairs. |
+| R3 | Blue 0 grabs Red's flag and reaches the Blue half at a later step. | `grab` completes the task. `retreat` fails. Starting at home does not count. The rule does not require continuing possession or a score. |
+| R4 | A tagged carrier loses possession and the carried flag returns to base that step. | `intercept` tags a Red carrier and `stolen` tags a Blue carrier. The proposition suffix identifies the carrier's team. No tagged carrier means inactive. |
+| R5 | “Keep a defender near the base” lacks a role and distance. | Expect rejection. `guard` only checks the script. |
+| R6 | “Do not get tagged too often” lacks a threshold and time window. | Expect rejection. `frequent_tags` only checks the script. |
 
-The separate `boundary` script checks exit detection. R5 and R6 each expect
-“no matching rule.” The scenario checks for proximity and repeated tags only
-verify the scripts. They do not supply definitions to the translator.
+The manifest records the simulator revision, seeds, scenarios, and horizons.
+Each raw JSONL file starts with the reset state, followed by one sample per
+simulated second. Positions use meters. Indices 0–2 are Blue and 3–5 are Red.
+The recorder samples possession between pickup and tagging so it can detect a
+same-step grab and loss. The extractor checks events against simulator counters.
 
-R1 counts physical presence, including tagged teammates, and permits handoffs.
-R3 and R4 use strong until. An unfinished obligation fails at the episode end.
-R4 treats voluntary retreat as a failure and a same-step pickup and tag as too late.
-Confirm these choices with the reviewers. The two transition tests isolate one
-designated attacker per team. They do not quantify over every intruder.
+## Generate and replay custom JSON translations
 
-## Inspect a run
+Freeze `instructions.json` before model evaluation. Give independent reviewers
+the instructions and glossary without the model outputs. Record their proposed
+formulas and resolve differences before treating `report/references.json` as
+approved. The shipped references are drafts.
 
-- `manifest.json` lists the PyQuaticus revision, scenarios, seeds and targets.
-  The seed shifts starting positions along fixed lanes. The pilot tests controlled
-  situations and does not estimate how often violations occur in general play.
-- `raw/*.jsonl` stores the reset state at step zero, then one record per second
-  after ten physics updates. Actions and rewards belong to the transition into
-  that row. The default simulator returns zero rewards. Agent indices 0–2 are
-  Blue and 3–5 are Red. Coordinates are in meters.
-- `report/*.jsonl` lists true propositions, grabs, captures, resets, tag pairs,
-  collision pairs and exits. PyQuaticus checks pickup before tagging. The
-  recorder samples possession at both points so a same-step loss cannot hide
-  a grab. Replay checks events against simulator counters and reset locations.
-- `report/results.csv` scores R1–R4 on every episode, including incidental
-  violations. `reference_failure_step` identifies the first definitive failure.
-  The summary excludes untriggered cases from active pass and agreement counts.
-- `report/rejections.csv` counts R5 and R6 once each. A missing output is untested.
-  `report/summary.json` separates scenario checks from translation comparisons.
-
-## Compare translator outputs
-
-Freeze the English and glossary in `instructions.json` before generating candidates.
-Keep the draft formulas in `report/references.json` separate. Have two reviewers
-formalize the rules independently and resolve differences with the mentor before
-reporting accuracy. The current pilot uses the drafts in
-[trace_monitor.py](../src/maritime_nsrl/trace_monitor.py).
-
-For each translator and trial, export a JSON object keyed by rule ID. Use the
-glossary in this run. The PPO translator uses a different meaning of `home`.
-Use formula strings with `!`, `&`, `|`, `->`, `X`, `U`, `F` and `G`. Use JSON
-`null` only for explicit rejection. Omit missing translations. Keep original
-model responses, prompts and repair attempts alongside each export.
-
-This handwritten control should miss late interceptions because it ignores
-the order of the grab and tag.
+The next command sends the prompt, glossary, and each instruction to OpenRouter.
+Export `OPENROUTER_API_KEY` in the shell first. The example selects the free
+Lightning model explicitly. For this endpoint the runner disables reasoning and
+limits each response to 512 tokens. The custom translator allows up to three
+calls per instruction, including repairs. It saves after each completed rule.
 
 ```sh
-printf '%s\n' '{"R4":"G(invade -> F(intercepted))","R5":null}' > runs/pilot/control.json
-.venv/bin/python -m maritime_nsrl.trace_experiment runs/control --replay runs/pilot --candidates runs/pilot/control.json
+.venv/bin/python -m maritime_nsrl.trace_translate runs/pilot --model nvidia/nemotron-3.5-lightning:free
+.venv/bin/python -m maritime_nsrl.trace_experiment runs/comparison --replay runs/pilot --candidates runs/pilot/candidates.json
 ```
 
-Replay reads the saved traces without stepping the simulator. Agreement compares
-two verdicts on the same episode. Equivalence compares all nonempty finite words
-over their combined propositions, including physically impossible combinations.
-A blank equivalence field means unavailable or inconclusive, including when the
-256-state comparison limit is reached. Invalid translations and rejections are
-separate from pass/fail comparisons. Audit disagreements against raw events before
-classifying translation, vocabulary, extraction, simulator or interpretation errors.
+`translation.json` records requests, responses, errors, and validation attempts.
+A JSON null in `candidates.json` means explicit rejection. Failed requests and
+invalid outputs leave the rule missing and generation exits nonzero. Replay can
+still report partial results. To retry without overwriting evidence, copy
+`instructions.json` into a fresh directory and use that directory for generation.
 
-Run the experiment tests with `.venv/bin/python -m pytest -q tests/test_trace*.py`.
+## Review the comparison
+
+- `results.csv` records R1–R4 on each episode, including first failure steps.
+  `summary.json` counts agreement only for active episodes with two Boolean
+  verdicts. Missing, invalid, and rejected candidates stay outside that count.
+- `rejections.csv` scores R5 and R6 once each, regardless of episode count.
+- Equivalence compares all nonempty finite words over the joint vocabulary.
+  A blank means unavailable or inconclusive. The search stops at 256 states
+  or 20,000 transitions. Matching episode verdicts alone cannot prove equivalence.
+- `audit.csv` lists formula issues once and every differing trace. Inspect raw
+  states and the matching labeled JSONL before recording the reviewer, notes,
+  and cause. Use translation, ontology, extraction, simulator, or formula semantics.
+  Review representative matching episodes too.
+
+## Check the monitor separately
+
+```sh
+.venv/bin/python -m maritime_nsrl.trace_experiment runs/calibration --calibration --seeds 0 1 42
+.venv/bin/python -m maritime_nsrl.trace_calibrate runs/calibration runs/calibration/controls.csv
+.venv/bin/python -m pytest -q tests/test_trace*.py tests/test_translation.py
+```
+
+Calibration repeats the baseline and adds four scripted scenarios. Three use
+180 seconds to complete their routes. The CSV compares handwritten equivalent
+rewrites, weaker formulas, and wrong predicates. Count each control once across
+episodes. A nonequivalent control with no disagreement reveals a coverage gap.
+The simulator normally resets flags on tags, so the tests also exercise synthetic
+missing and delayed resets. Keep controls and synthetic cases out of model scores.
