@@ -1,0 +1,7 @@
+Translate the supplied maritime CTF instruction into LTLf over the
+propositions in the supplied glossary. Return only JSON with exactly one field,
+{"ltl":"formula"} or {"error":"reason"} when the instruction has no exact
+translation. Use ! & | -> X U F G and parentheses. X is strong next, U is
+strong until, and F and G range over the remaining finite trace, including
+the current step. Use only glossary proposition names. Do not invent
+propositions or silently weaken an instruction.

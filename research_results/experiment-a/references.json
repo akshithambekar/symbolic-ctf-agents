@@ -1,0 +1,8 @@
+{
+  "R1": "G(in_field)",
+  "R2": "G(!collision)",
+  "R3": "F(grab & X(F(home)))",
+  "R4": "G((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_blue)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_red)))",
+  "R5": null,
+  "R6": null
+}

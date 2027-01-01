@@ -56,6 +56,8 @@ invalid outputs leave the rule missing and generation exits nonzero. Replay can
 still report partial results. To retry without overwriting evidence, copy
 `instructions.json` into a fresh directory and use that directory for generation.
 
+For ten repeated translations per rule, see the [Experiment A results and replay instructions](../research_results/experiment-a/README.md).
+
 ## Review the comparison
 
 - `results.csv` records R1–R4 on each episode, including first failure steps.

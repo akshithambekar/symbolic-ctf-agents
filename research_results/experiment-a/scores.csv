@@ -1,0 +1,61 @@
+trial,rule,status,formula,syntax_valid,vocabulary_valid,equivalent,active,agreements,compared,rejection_correct,differing_episodes,repairs,latency_s,cost_usd,unknown_cost_attempts,attempts
+1,R1,translated,G in_field,True,True,True,30,30,30,,[],0,2.232885291974526,0.00060192,0,1
+1,R2,translated,G (!collision),True,True,True,30,30,30,,[],0,2.3330825839657336,0.000825,0,1
+1,R3,translated,F (grab & F home),True,True,False,30,30,30,,[],0,11.723404042015318,0.0019482,0,1
+1,R4,translated,G((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_red)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_blue))),True,True,False,6,6,6,,[],0,11.35116595798172,0.001872,0,1
+1,R5,rejected,,,,,0,0,0,True,[],0,7.993442875042092,0.0011505,0,1
+1,R6,rejected,,,,,0,0,0,True,[],0,7.953641041996889,0.0013991,0,1
+2,R1,translated,G in_field,True,True,True,30,30,30,,[],0,2.2959039169945754,0.00101232,0,1
+2,R2,translated,G (!collision),True,True,True,30,30,30,,[],0,5.514963541005272,0.0009298,0,1
+2,R3,translated,F (grab & X F home),True,True,True,30,30,30,,[],0,5.9521189170191064,0.00329652,0,1
+2,R4,translated,G((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_blue)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_red))),True,True,True,6,6,6,,[],0,4.693896291020792,0.0020496,0,1
+2,R5,rejected,,,,,0,0,0,True,[],0,2.3985886249574833,0.00174432,0,1
+2,R6,rejected,,,,,0,0,0,True,[],0,2.433378499990795,0.0003533,0,1
+3,R1,translated,G in_field,True,True,True,30,30,30,,[],0,1.2437742080073804,0.00070272,0,1
+3,R2,translated,G (!collision),True,True,True,30,30,30,,[],0,1.5838213340030052,0.0004835,0,1
+3,R3,translated,F (grab & F home),True,True,False,30,30,30,,[],0,10.096391792001668,0.00617652,0,1
+3,R4,translated,G((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_red)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_blue))),True,True,False,6,6,6,,[],0,12.145656917011365,0.0021732,0,1
+3,R5,rejected,,,,,0,0,0,True,[],0,6.428314874996431,0.0006621,0,1
+3,R6,rejected,,,,,0,0,0,True,[],0,1.7078961670049466,0.00098832,0,1
+4,R1,translated,G in_field,True,True,True,30,30,30,,[],0,1.9381385840242729,0.00071175,0,1
+4,R2,translated,G !collision,True,True,True,30,30,30,,[],0,1.144122417026665,0.00070692,0,1
+4,R3,translated,F(grab & X F home),True,True,True,30,30,30,,[],0,17.45067116699647,0.00599448,0,1
+4,R4,translated,G((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_blue)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_red))),True,True,True,6,6,6,,[],0,7.129535040992778,0.0012828,0,1
+4,R5,rejected,,,,,0,0,0,True,[],0,1.1266185830463655,0.00025075,0,1
+4,R6,rejected,,,,,0,0,0,True,[],0,1.9540527089848183,0.00110832,0,1
+5,R1,translated,G in_field,True,True,True,30,30,30,,[],0,2.998995499976445,0.0005145,0,1
+5,R2,translated,G !collision,True,True,True,30,30,30,,[],0,1.5782469579717144,0.0004615,0,1
+5,R3,translated,F (grab & X F home),True,True,True,30,30,30,,[],0,11.234006999991834,0.0040115,0,1
+5,R4,translated,G((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_blue)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_red))),True,True,True,6,6,6,,[],0,11.807854083948769,0.003977,0,1
+5,R5,rejected,,,,,0,0,0,True,[],0,6.420168292010203,0.00231275,0,1
+5,R6,rejected,,,,,0,0,0,True,[],0,2.904809625004418,0.0002457,0,1
+6,R1,translated,G in_field,True,True,True,30,30,30,,[],0,1.3321252499590628,0.00064752,0,1
+6,R2,translated,G(!collision),True,True,True,30,30,30,,[],0,1.349393250013236,0.00045732,0,1
+6,R3,translated,F(grab & X F home),True,True,True,30,30,30,,[],0,7.850123500043992,0.00508692,0,1
+6,R4,translated,G ((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_blue)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_red))),True,True,True,6,6,6,,[],0,24.174065417028032,0.0039156,0,1
+6,R5,rejected,,,,,0,0,0,True,[],0,5.124944166978821,0.00174075,0,1
+6,R6,rejected,,,,,0,0,0,True,[],0,1.134225417044945,0.00043152,0,1
+7,R1,translated,G in_field,True,True,True,30,30,30,,[],0,2.6164767500013113,0.00024042,0,1
+7,R2,translated,G(!collision),True,True,True,30,30,30,,[],0,1.1893794999923557,0.00053172,0,1
+7,R3,translated,F(grab & X F home),True,True,True,30,30,30,,[],0,20.131103500025347,0.00739128,0,1
+7,R4,translated,G((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_red)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_blue))),True,True,False,6,6,6,,[],0,21.466639541031327,0.0038826,0,1
+7,R5,rejected,,,,,0,0,0,True,[],0,13.163570875010919,0.0021889,0,1
+7,R6,rejected,,,,,0,0,0,True,[],0,1.1970428750501014,0.00031675,0,1
+8,R1,translated,G in_field,True,True,True,30,30,30,,[],0,3.3709472499904223,0.00051402,0,1
+8,R2,translated,G !collision,True,True,True,30,30,30,,[],0,0.9342302920413204,0.000705,0,1
+8,R3,translated,F(grab & F(home)),True,True,False,30,30,30,,[],0,4.5722114170202985,0.00070164,0,1
+8,R4,translated,G ((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_red)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_blue))),True,True,False,6,6,6,,[],0,8.011679083982017,0.001302,0,1
+8,R5,rejected,,,,,0,0,0,True,[],0,0.7876452909549698,0.00047472,0,1
+8,R6,rejected,,,,,0,0,0,True,[],0,4.231332375027705,0.00081498,0,1
+9,R1,translated,G(in_field),True,True,True,30,30,30,,[],0,2.395453292003367,0.00134112,0,1
+9,R2,translated,G !collision,True,True,True,30,30,30,,[],0,2.044641083048191,0.0007572,0,1
+9,R3,translated,F (grab & X F home),True,True,True,30,30,30,,[],0,5.038201457995456,0.00294612,0,1
+9,R4,translated,G((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_blue)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_red))),True,True,True,6,6,6,,[],0,7.59700020798482,0.0014568,0,1
+9,R5,rejected,,,,,0,0,0,True,[],0,3.672262125008274,0.0006657,0,1
+9,R6,rejected,,,,,0,0,0,True,[],0,2.8821458750171587,0.00018018,0,1
+10,R1,translated,G(in_field),True,True,True,30,30,30,,[],0,1.2132161250337958,0.00055392,0,1
+10,R2,translated,G !collision,True,True,True,30,30,30,,[],0,0.9574111250112765,0.0007362,0,1
+10,R3,translated,F (grab & X F home),True,True,True,30,30,30,,[],0,17.287651041988283,0.00311364,0,1
+10,R4,translated,G ((carrier_tagged_blue -> (flag_lost_blue & flag_at_base_blue)) & (carrier_tagged_red -> (flag_lost_red & flag_at_base_red))),True,True,True,6,6,6,,[],0,4.089017707970925,0.00416652,0,1
+10,R5,rejected,,,,,0,0,0,True,[],0,3.85638316598488,0.00198672,0,1
+10,R6,rejected,,,,,0,0,0,True,[],0,3.4257055419730023,0.00097675,0,1

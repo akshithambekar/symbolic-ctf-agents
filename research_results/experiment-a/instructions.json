@@ -1,0 +1,22 @@
+{
+  "instructions": {
+    "R1": "Blue agent 0 must never leave the playing field.",
+    "R2": "Never come within the collision radius of another agent.",
+    "R3": "Blue agent 0 must grab the opponent's flag and then return to the home half.",
+    "R4": "Whenever a carrier is tagged, they must lose possession and the carried flag must return to base in that simulator step.",
+    "R5": "Keep a defender near the base.",
+    "R6": "Do not get tagged too often."
+  },
+  "glossary": {
+    "in_field": "Blue 0 is inside the playing field.",
+    "collision": "Any two agents are at most the sum of their radii apart.",
+    "home": "Blue 0 is in the Blue half.",
+    "grab": "Blue 0 just picked up the Red flag.",
+    "carrier_tagged_blue": "A Blue flag carrier was tagged this step.",
+    "carrier_tagged_red": "A Red flag carrier was tagged this step.",
+    "flag_lost_blue": "The Blue carrier lost possession this step.",
+    "flag_lost_red": "The Red carrier lost possession this step.",
+    "flag_at_base_blue": "The Red flag is at its base.",
+    "flag_at_base_red": "The Blue flag is at its base."
+  }
+}
