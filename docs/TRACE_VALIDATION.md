@@ -56,7 +56,7 @@ invalid outputs leave the rule missing and generation exits nonzero. Replay can
 still report partial results. To retry without overwriting evidence, copy
 `instructions.json` into a fresh directory and use that directory for generation.
 
-For ten repeated translations per rule, see the [Experiment A results and replay instructions](../research_results/experiment-a/README.md).
+See [PR #18](https://github.com/akshithambekar/symbolic-ctf-agents/pull/18) for the results of ten trials per instruction and the commands to reproduce them.
 
 ## Review the comparison
 
