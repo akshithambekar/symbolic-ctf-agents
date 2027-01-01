@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+import time
 from urllib.parse import urlsplit
 
 from lark import UnexpectedInput
@@ -61,7 +62,7 @@ def redact(value, secret):
     return value
 
 
-def generate(data, model=MODEL, base_url=ENDPOINT, key=None, post=None, checkpoint=None):
+def generate(data, model=MODEL, base_url=ENDPOINT, key=None, post=None, checkpoint=None, rules=None):
     """Omit failed requests and reserve JSON null for explicit rejections."""
     instructions = data["instructions"]
     glossary = data["glossary"]
@@ -69,6 +70,8 @@ def generate(data, model=MODEL, base_url=ENDPOINT, key=None, post=None, checkpoi
         raise ValueError("Expected the current six trace instructions")
     if glossary != GLOSSARY:
         raise ValueError("Glossary differs from the current trace suite")
+    if rules is not None and not set(rules) <= set(instructions):
+        raise ValueError("Unknown rule")
     url = urlsplit(base_url)
     if (url.scheme not in ("http", "https") or not url.netloc
             or url.username or url.password or url.query or url.fragment):
@@ -77,19 +80,25 @@ def generate(data, model=MODEL, base_url=ENDPOINT, key=None, post=None, checkpoi
     audit = {"model": model, "endpoint": base_url, "system_prompt": SYSTEM, "rules": records}
     send = post or requests.post
     for rule, instruction in instructions.items():
+        if rules is not None and rule not in rules:
+            continue
         attempts = []
 
         def capture(url, **kwargs):
             if model == "nvidia/nemotron-3.5-lightning:free" and base_url == ENDPOINT:
                 kwargs["json"].update(max_tokens=512, reasoning={"enabled": False})
             # Headers carry credentials and are never recorded.
-            record = {"request": deepcopy(kwargs["json"]), "status": None, "response": None}
+            record = {"request": deepcopy(kwargs["json"]), "status": None, "response": None,
+                      "cost_usd": None, "provider": None}
             attempts.append(record)
+            start = time.monotonic()
             try:
                 response = send(url, **kwargs)
                 record["status"] = response.status_code
                 try:
                     body = response.json()
+                    record["cost_usd"] = (body.get("usage") or {}).get("cost")
+                    record["provider"] = body.get("provider")
                     if body.get("error"):
                         record["error"] = body["error"].get("message", "Provider error")
                     choices = body.get("choices") or []
@@ -100,6 +109,8 @@ def generate(data, model=MODEL, base_url=ENDPOINT, key=None, post=None, checkpoi
             except requests.RequestException as exc:
                 record["error"] = type(exc).__name__
                 raise
+            finally:
+                record["latency_s"] = time.monotonic() - start
 
         context = ("Trace proposition glossary:\n" + json.dumps(glossary, sort_keys=True)
                    + "\nInstruction:\n" + instruction)
